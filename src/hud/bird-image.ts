@@ -243,3 +243,52 @@ export function generateBlackImageData(width: number, height: number): Promise<n
 		}, 'image/png');
 	});
 }
+
+// Stop-confirmation window frame: transparent (black) body with a rounded light border,
+// sent into a dedicated image container that sits under the overlay text.
+let frameImageCache: number[] | null = null;
+export function generateFrameImageData(width: number, height: number): Promise<number[]> {
+	if (frameImageCache) return Promise.resolve(frameImageCache);
+	const canvas = document.createElement('canvas');
+	canvas.width = width;
+	canvas.height = height;
+	const ctx = canvas.getContext('2d');
+	if (ctx) {
+		ctx.fillStyle = '#000000';
+		ctx.fillRect(0, 0, width, height);
+		ctx.strokeStyle = '#6e6e6e';
+		ctx.lineWidth = 1;
+		const r = 14;
+		const x = 0.5;
+		const y = 0.5;
+		const w = width - 1;
+		const h = height - 1;
+		ctx.beginPath();
+		ctx.moveTo(x + r, y);
+		ctx.lineTo(x + w - r, y);
+		ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+		ctx.lineTo(x + w, y + h - r);
+		ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+		ctx.lineTo(x + r, y + h);
+		ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+		ctx.lineTo(x, y + r);
+		ctx.quadraticCurveTo(x, y, x + r, y);
+		ctx.closePath();
+		ctx.stroke();
+	}
+	return new Promise((resolve) => {
+		canvas.toBlob((blob) => {
+			if (!blob) {
+				resolve([]);
+				return;
+			}
+			blob
+				.arrayBuffer()
+				.then((buf) => {
+					frameImageCache = Array.from(new Uint8Array(buf));
+					resolve(frameImageCache);
+				})
+				.catch(() => resolve([]));
+		}, 'image/png');
+	});
+}
