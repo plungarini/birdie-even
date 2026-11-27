@@ -7,6 +7,7 @@
 // event.
 import { HUD_HEIGHT, HUD_WIDTH } from '../constants';
 import { HOME_IMG_H, HOME_IMG_W } from '../home-image';
+import { homeMenu } from '../menus';
 import type { HudLayoutDescriptor } from '../types';
 
 export const HOME_IMAGE_X = 0;
@@ -34,10 +35,12 @@ const SHADOW_CAPTURE = {
 	paddingLength: 0,
 	borderWidth: 0,
 	isEventCapture: 1,
+	zOrderIndex: 0,
 } as const;
 
 export const HOME_LAYOUT: HudLayoutDescriptor = {
-	key: 'birdie.home.v3',
+	key: 'birdie.home.v4',
+	menu: homeMenu(),
 	textDescriptors: [
 		SHADOW_CAPTURE,
 		{
@@ -50,6 +53,8 @@ export const HOME_LAYOUT: HudLayoutDescriptor = {
 			paddingLength: 0,
 			borderWidth: 0,
 			isEventCapture: 0,
+			zOrderIndex: 1,
+			textColor: 3,
 		},
 		{
 			containerID: 22,
@@ -61,6 +66,8 @@ export const HOME_LAYOUT: HudLayoutDescriptor = {
 			paddingLength: 0,
 			borderWidth: 0,
 			isEventCapture: 0,
+			zOrderIndex: 2,
+			textColor: 2,
 		},
 	],
 	imageDescriptors: [
@@ -71,6 +78,7 @@ export const HOME_LAYOUT: HudLayoutDescriptor = {
 			yPosition: HOME_IMAGE_Y,
 			width: HOME_IMG_W,
 			height: HOME_IMG_H,
+			zOrderIndex: 3,
 		},
 	],
 };
