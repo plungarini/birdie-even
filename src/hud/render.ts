@@ -73,6 +73,7 @@ export function initialListeningContents(): Record<string, string> {
 		birdHeader: ' ',
 		birdBody: ' ',
 		birdFooter: ' ',
+		stopConfirm: ' ',
 	};
 }
 
