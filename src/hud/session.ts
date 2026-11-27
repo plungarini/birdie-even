@@ -1,6 +1,7 @@
 import {
 	CreateStartUpPageContainer,
 	ImageContainerProperty,
+	type MenuContainerProperty,
 	ImageRawDataUpdate,
 	ImageRawDataUpdateResult,
 	RebuildPageContainer,
@@ -22,6 +23,7 @@ import {
 	LISTEN_SLIM_W,
 } from './constants';
 import { HOME_LAYOUT } from './home/layout';
+import { errorMenu, listeningMenu } from './menus';
 import type { HudLayoutDescriptor, HudRenderState } from './types';
 
 // Invisible full-size shadow event-capture container. Declared first so it
@@ -38,11 +40,13 @@ const SHADOW_CAPTURE = {
 	paddingLength: 0,
 	borderWidth: 0,
 	isEventCapture: 1,
+	zOrderIndex: 0,
 } as const;
 
 // Default (IDLE / non-listening) layout — shadow capture + header + body.
 const STATIC_LAYOUT: HudLayoutDescriptor = {
-	key: 'birdie.static.v1',
+	key: 'birdie.static.v2',
+	menu: errorMenu(),
 	textDescriptors: [
 		SHADOW_CAPTURE,
 		{
@@ -54,6 +58,8 @@ const STATIC_LAYOUT: HudLayoutDescriptor = {
 			height: 40,
 			paddingLength: 4,
 			isEventCapture: 0,
+			zOrderIndex: 1,
+			textColor: 2,
 		},
 		{
 			containerID: 2,
@@ -67,6 +73,7 @@ const STATIC_LAYOUT: HudLayoutDescriptor = {
 			borderColor: 13,
 			borderRadius: 12,
 			isEventCapture: 0,
+			zOrderIndex: 2,
 		},
 	],
 };
@@ -82,8 +89,15 @@ const INFO_BODY_Y = INFO_HEADER_Y + INFO_HEADER_H;
 const INFO_FOOTER_Y = HUD_HEIGHT - INFO_FOOTER_H;
 const INFO_BODY_H = INFO_FOOTER_Y - INFO_BODY_Y - INFO_BODY_GAP;
 
+// Confirmation window: centred on the 576x288 canvas, within the 288x144 image limit.
+export const CONFIRM_W = 288;
+export const CONFIRM_H = 144; // image-container max; text needs ~108 px, so it can never scroll
+const CONFIRM_X = (HUD_WIDTH - CONFIRM_W) / 2;
+const CONFIRM_Y = (HUD_HEIGHT - CONFIRM_H) / 2;
+
 const LISTENING_LAYOUT: HudLayoutDescriptor = {
-	key: 'birdie.listening.v2',
+	key: 'birdie.listening.v4',
+	menu: listeningMenu(),
 	textDescriptors: [
 		SHADOW_CAPTURE,
 		{
@@ -96,6 +110,7 @@ const LISTENING_LAYOUT: HudLayoutDescriptor = {
 			paddingLength: 2,
 			borderWidth: 0,
 			isEventCapture: 0,
+			zOrderIndex: 1,
 		},
 		{
 			containerID: 11,
@@ -107,6 +122,7 @@ const LISTENING_LAYOUT: HudLayoutDescriptor = {
 			paddingLength: 4,
 			borderWidth: 0,
 			isEventCapture: 0,
+			zOrderIndex: 2,
 		},
 		{
 			containerID: 12,
@@ -118,6 +134,8 @@ const LISTENING_LAYOUT: HudLayoutDescriptor = {
 			paddingLength: 4,
 			borderWidth: 0,
 			isEventCapture: 0,
+			zOrderIndex: 3,
+			textColor: 3,
 		},
 		{
 			containerID: 13,
@@ -129,6 +147,22 @@ const LISTENING_LAYOUT: HudLayoutDescriptor = {
 			paddingLength: 4,
 			borderWidth: 0,
 			isEventCapture: 0,
+			zOrderIndex: 4,
+			textColor: 2,
+		},
+		// Stop-session confirmation text, centred on screen inside the frame image below it
+		// (blank until the user asks to stop). Part of this page, so nothing is rebuilt.
+		{
+			containerID: 15,
+			containerName: 'stopConfirm',
+			xPosition: CONFIRM_X,
+			yPosition: CONFIRM_Y,
+			width: CONFIRM_W,
+			height: CONFIRM_H,
+			paddingLength: 4,
+			borderWidth: 0,
+			isEventCapture: 0,
+			zOrderIndex: 7,
 		},
 	],
 	imageDescriptors: [
@@ -139,6 +173,16 @@ const LISTENING_LAYOUT: HudLayoutDescriptor = {
 			yPosition: Math.floor((HUD_HEIGHT - IMG_H) / 2),
 			width: IMG_W,
 			height: IMG_H,
+			zOrderIndex: 5,
+		},
+		{
+			containerID: 16,
+			containerName: 'stopFrame',
+			xPosition: CONFIRM_X,
+			yPosition: CONFIRM_Y,
+			width: CONFIRM_W,
+			height: CONFIRM_H,
+			zOrderIndex: 6,
 		},
 	],
 };
@@ -172,6 +216,7 @@ function buildParams(
 		containerTotalNum: number;
 		textObject: TextContainerProperty[];
 		imageObject?: ImageContainerProperty[];
+		menuObject: MenuContainerProperty;
 	} = {
 		containerTotalNum:
 			layout.textDescriptors.length + (layout.imageDescriptors?.length ?? 0),
@@ -182,6 +227,7 @@ function buildParams(
 					content: truncate(contents[d.containerName] ?? ' '),
 				}),
 		),
+		menuObject: layout.menu,
 	};
 	if (layout.imageDescriptors && layout.imageDescriptors.length > 0) {
 		params.imageObject = layout.imageDescriptors.map(

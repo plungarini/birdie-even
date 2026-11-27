@@ -2,7 +2,7 @@ import { OsEventTypeList, waitForEvenAppBridge, type EvenAppBridge } from '@even
 import { initCapture, startCapture, stopCapture } from './audio/capture';
 import { config } from './config';
 import { registerCaptureControlHandler } from './control';
-import { generateBlackImageData, loadBirdImageData } from './hud/bird-image';
+import { generateBlackImageData, generateFrameImageData, loadBirdImageData } from './hud/bird-image';
 import { generateHomeImageData } from './hud/home-image';
 import { ANIM_FRAME_MS, IMG_H, IMG_W } from './hud/constants';
 import { createHomeOrchestrator, type HomeOrchestrator } from './hud/home/orchestrator';
@@ -14,8 +14,10 @@ import {
 	renderInitialListeningHud,
 	renderStaticHud,
 } from './hud/render';
-import { HudSession, LAYOUTS } from './hud/session';
+import { MENU_ID } from './hud/menus';
+import { CONFIRM_H, CONFIRM_W, HudSession, LAYOUTS } from './hud/session';
 import { stateMachine } from './hud/state-machine';
+import { centerLine } from './hud/utils';
 import { WaveformBuffer } from './hud/waveform-buffer';
 import {
 	beginSession as journalBeginSession,
@@ -55,8 +57,37 @@ let popupBodyContent = '';
 let popupFooterContent = '';
 let imageContainerClear = true;
 let homeImageSent = false;
+// True while the "Stop this session?" overlay is shown on top of the listening page.
+// The overlay is a container of that same page, so showing it is a text upgrade: the wave
+// animation, the bird info and the photo behind it are never rebuilt or paused.
+let confirmingStop = false;
+let stopChoiceYes = false; // default selection is "No": a stray tap never ends a session
+const STOP_OVERLAY_INNER_W = CONFIRM_W - 8; // container width minus padding
+
+function stopOverlayContent(): string {
+	const choice = stopChoiceYes ? '[ Yes ]      No' : '  Yes      [ No ]';
+	return [
+		'',
+		centerLine('Stop this session?', STOP_OVERLAY_INNER_W, 0),
+		'',
+		centerLine(choice, STOP_OVERLAY_INNER_W, 0),
+	].join('\n');
+}
+
+function hideStopOverlay(): void {
+	if (!confirmingStop) return;
+	confirmingStop = false;
+	if (isListeningLayoutActive()) {
+		hudSession?.upgradeText('stopConfirm', ' ');
+		void generateBlackImageData(CONFIRM_W, CONFIRM_H).then((b) => {
+			if (!confirmingStop && isListeningLayoutActive()) hudSession?.upgradeImage('stopFrame', b);
+		});
+	}
+}
 
 function handleCaptureIntent(intent: 'start' | 'stop' | 'toggle' = 'toggle') {
+	// Starting or stopping from anywhere else always supersedes an open confirmation.
+	hideStopOverlay();
 	const currentType = stateMachine.getState().type;
 	const wantsStart = intent === 'start' || (intent === 'toggle' && (currentType === 'IDLE' || currentType === 'ERROR'));
 
@@ -70,6 +101,58 @@ function handleCaptureIntent(intent: 'start' | 'stop' | 'toggle' = 'toggle') {
 	captureSessionToken += 1;
 	analysisInFlight = false;
 	stateMachine.stopListening();
+}
+
+/** Glasses-side stop is guarded: ask first, keep capturing until the user answers. */
+function requestStopConfirmation(): void {
+	if (!hudSession || confirmingStop || !isListeningLayoutActive()) return;
+	confirmingStop = true;
+	stopChoiceYes = false;
+	hudSession.upgradeText('stopConfirm', stopOverlayContent());
+	void generateFrameImageData(CONFIRM_W, CONFIRM_H).then((b) => {
+		if (confirmingStop && isListeningLayoutActive()) hudSession?.upgradeImage('stopFrame', b);
+	});
+}
+
+function toggleStopChoice(): void {
+	if (!confirmingStop || !isListeningLayoutActive()) return;
+	stopChoiceYes = !stopChoiceYes;
+	hudSession?.upgradeText('stopConfirm', stopOverlayContent());
+}
+
+function answerStopConfirmation(): void {
+	if (!confirmingStop) return;
+	if (stopChoiceYes) {
+		handleCaptureIntent('stop');
+		return;
+	}
+	hideStopOverlay();
+}
+
+function closeApp(bridge: EvenAppBridge): void {
+	// Stop capture first so the mic is never left hot, then ask the host to exit.
+	confirmingStop = false;
+	shouldKeepListening = false;
+	captureSessionToken += 1;
+	analysisInFlight = false;
+	birdieStore.setCaptureActive(false);
+	void stopCapture();
+	void bridge.shutDownPageContainer(1).catch((err) => console.error('[birdie] shutDownPageContainer failed', err));
+}
+
+function handleMenuSelection(itemID: number, bridge: EvenAppBridge): void {
+	switch (itemID) {
+		case MENU_ID.startListening:
+		case MENU_ID.retry:
+			handleCaptureIntent('start');
+			break;
+		case MENU_ID.stopListening:
+			requestStopConfirmation();
+			break;
+		case MENU_ID.close:
+			closeApp(bridge);
+			break;
+	}
 }
 
 function getAnalyzeErrorDetails(err: unknown) {
@@ -389,6 +472,8 @@ async function main() {
 
 		const entersListeningLayout =
 			s.type === 'LISTENING' || s.type === 'ANALYZING' || s.type === 'DETECTED' || s.type === 'NO_DETECTION';
+		// Capture stopped or failed underneath an open confirmation: it no longer applies.
+		if (confirmingStop && !entersListeningLayout) confirmingStop = false;
 
 		if (entersListeningLayout && (!lastHudStateType || !isListeningState(lastHudStateType))) {
 			// Draw listening UI only after capture reports that the microphone started.
@@ -472,17 +557,28 @@ async function main() {
 			return;
 		}
 
+		// Menu selections carry no textEvent/sysEvent type: handle them before tap logic.
+		const menuItemID = event.menuItemClickEvent?.itemID;
+		if (menuItemID !== undefined) {
+			handleMenuSelection(menuItemID, bridge);
+			return;
+		}
+
 		// Even Hub submission requirement: root-page double-tap must invoke the
-		// host's exit dialogue via shutDownPageContainer(1). Birdie is a single
-		// root page, so this applies whether listening or idle — stop capture
+		// host's exit dialogue via shutDownPageContainer(1). closeApp stops capture
 		// first so we don't leave the mic hot on exit.
 		if (type === OsEventTypeList.DOUBLE_CLICK_EVENT) {
-			shouldKeepListening = false;
-			captureSessionToken += 1;
-			analysisInFlight = false;
-			birdieStore.setCaptureActive(false);
-			void stopCapture();
-			void bridge.shutDownPageContainer(1).catch((err) => console.error('[birdie] shutDownPageContainer failed', err));
+			closeApp(bridge);
+			return;
+		}
+
+		// Stop confirmation overlay: scroll flips Yes/No, tap answers.
+		if (confirmingStop) {
+			if (type === OsEventTypeList.SCROLL_TOP_EVENT || type === OsEventTypeList.SCROLL_BOTTOM_EVENT) {
+				toggleStopChoice();
+			} else if (type === OsEventTypeList.CLICK_EVENT || (type === undefined && hasInteractionEvent)) {
+				answerStopConfirmation();
+			}
 			return;
 		}
 
@@ -491,8 +587,11 @@ async function main() {
 		// when an interaction event object is actually present so we don't
 		// fire on unrelated payloads.
 		if (type === OsEventTypeList.CLICK_EVENT || (type === undefined && hasInteractionEvent)) {
-			console.log('CLICK EVENT');
-			handleCaptureIntent('toggle');
+			if (isListeningState(stateMachine.getState().type)) {
+				requestStopConfirmation();
+			} else {
+				handleCaptureIntent('start');
+			}
 			return;
 		}
 	});

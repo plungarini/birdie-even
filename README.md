@@ -28,7 +28,7 @@ Birdie turns your G2 glasses into an ambient birdwatching companion. Whether you
 3. **Capture & analyze** – Audio is recorded in short overlapping chunks, converted to WAV, and sent to the BirdNET backend.
 4. **Detect** – When a bird is identified above your confidence threshold, its name, scientific name, confidence score, and image pop up on the HUD.
 5. **Review** – The phone UI updates live with a waveform, a blinking detection card, and a scrollable history of all species heard.
-6. **Stop / Exit** – Tap once to stop listening. Double-tap the glasses to exit the app cleanly.
+6. **Stop / Exit** – Tap while listening and confirm *Yes, stop session* (the default choice is *No*, so a stray tap never ends a session). Tap, then long press opens the native menu (Start / Stop listening, Retry, Close). Double-tap exits the app cleanly.
 
 ## Tech Stack
 

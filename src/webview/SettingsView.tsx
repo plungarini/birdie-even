@@ -413,7 +413,7 @@ export function SettingsView() {
           </Card>
         </section>
 
-        <section className="flex flex-col gap-3">
+        {import.meta.env.DEV && (<section className="flex flex-col gap-3">
           <p className="birdie-section-title">Diagnostics</p>
           <Card padding="none" className="birdie-surface-card">
             <div className="birdie-card-body grid gap-4 sm:grid-cols-2">
@@ -452,7 +452,7 @@ export function SettingsView() {
             </div>
           </Card>
           <LogsPanel />
-        </section>
+        </section>)}
 
         <p className="text-detail text-text-dim text-center pb-2">
           Birdie v{appManifest.version}
