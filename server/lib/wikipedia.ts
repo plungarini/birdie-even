@@ -76,6 +76,8 @@ export async function fetchWikipediaExtracts(
 	const params = new URLSearchParams({
 		action: 'query',
 		titles: title,
+		// Articles are usually filed under the common name; follow the redirect.
+		redirects: '1',
 		prop: 'extracts',
 		exintro: '1',
 		explaintext: '1',
@@ -104,6 +106,7 @@ export async function fetchWikipediaExtracts(
 		const fallbackParams = new URLSearchParams({
 			action: 'query',
 			titles: title,
+			redirects: '1',
 			prop: 'extracts',
 			exintro: '1',
 			explaintext: '1',

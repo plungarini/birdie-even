@@ -9,6 +9,7 @@ import {
 	fetchInatTaxon,
 	searchInatTaxonId,
 } from '../lib/inaturalist';
+import { stripHtml } from '../lib/html';
 import { resolveWorkerLocale } from '../lib/locales';
 import { computeRarityFromObservations } from '../lib/rarity';
 import {
@@ -154,7 +155,7 @@ export function registerBirdDetailRoute(app: Hono<{ Bindings: Env }>): void {
 		let descriptionIsFallback = false;
 		let finalDescriptionLong = descriptionLong;
 		if (!finalDescriptionLong && inatTaxon?.wikipedia_summary) {
-			finalDescriptionLong = inatTaxon.wikipedia_summary;
+			finalDescriptionLong = stripHtml(inatTaxon.wikipedia_summary);
 			descriptionIsFallback = true;
 		}
 
