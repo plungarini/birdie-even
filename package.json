@@ -39,7 +39,7 @@
 		"pack": "npm run build:prod && evenhub pack app.json dist -o birdie.ehpk --sdk-ver 0.0.16",
 		"qr": "node ../../scripts/qr.mjs",
 		"server": "wrangler dev --port 3001 --ip 0.0.0.0",
-		"typecheck": "tsc --noEmit"
+		"typecheck": "tsc --noEmit && tsc -p server/tsconfig.json"
 	},
 	"type": "module"
 }
