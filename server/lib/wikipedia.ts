@@ -1,6 +1,5 @@
 import { cacheGet, cacheKey, cacheSet, CACHE_TTL } from './cache';
-
-const USER_AGENT = 'BirdieEven/1.0 (bird-watcher-app; mailto:app@example.com)';
+import { USER_AGENT } from './user-agent';
 
 function wikipediaLocale(raw: string | null | undefined): string {
 	if (!raw) return 'en';
@@ -77,6 +76,8 @@ export async function fetchWikipediaExtracts(
 	const params = new URLSearchParams({
 		action: 'query',
 		titles: title,
+		// Articles are usually filed under the common name; follow the redirect.
+		redirects: '1',
 		prop: 'extracts',
 		exintro: '1',
 		explaintext: '1',
@@ -105,6 +106,7 @@ export async function fetchWikipediaExtracts(
 		const fallbackParams = new URLSearchParams({
 			action: 'query',
 			titles: title,
+			redirects: '1',
 			prop: 'extracts',
 			exintro: '1',
 			explaintext: '1',

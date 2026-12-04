@@ -1,4 +1,5 @@
 import type { EvenAppBridge } from '@evenrealities/even_hub_sdk';
+import { repairBirdImageUrl } from '../net/bird-image-url';
 import { readJSON, removeKey, setJournalBridge, writeJSON } from './storage';
 import {
 	EMPTY_JOURNAL_INDEX,
@@ -28,6 +29,10 @@ function notify(): void {
 	for (const l of listeners) l();
 }
 
+function repairImage<T extends { image_url: string }>(item: T): T {
+	return { ...item, image_url: repairBirdImageUrl(item.image_url) };
+}
+
 function sanitizeIndex(raw: unknown): JournalIndex {
 	if (!raw || typeof raw !== 'object') return { ...EMPTY_JOURNAL_INDEX, lifeList: {} };
 	const obj = raw as Partial<JournalIndex>;
@@ -36,7 +41,11 @@ function sanitizeIndex(raw: unknown): JournalIndex {
 		sessionIds: Array.isArray(obj.sessionIds) ? obj.sessionIds.filter((id): id is string => typeof id === 'string') : [],
 		lifeList:
 			obj.lifeList && typeof obj.lifeList === 'object'
-				? (obj.lifeList as Record<string, JournalLifeListEntry>)
+				? Object.fromEntries(
+						Object.entries(obj.lifeList as Record<string, JournalLifeListEntry>).map(
+							([key, entry]) => [key, repairImage(entry)],
+						),
+					)
 				: {},
 	};
 }
@@ -72,7 +81,8 @@ async function persistIndex(next: JournalIndex): Promise<void> {
 }
 
 export async function loadSession(id: SessionId): Promise<JournalSession | null> {
-	return readJSON<JournalSession>(sessionStorageKey(id));
+	const session = await readJSON<JournalSession>(sessionStorageKey(id));
+	return session && { ...session, detections: session.detections.map(repairImage) };
 }
 
 // Merge a finalized session into the index + persist both records.

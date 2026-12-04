@@ -9,6 +9,7 @@ import {
 	fetchInatTaxon,
 	searchInatTaxonId,
 } from '../lib/inaturalist';
+import { stripHtml } from '../lib/html';
 import { resolveWorkerLocale } from '../lib/locales';
 import { computeRarityFromObservations } from '../lib/rarity';
 import {
@@ -76,9 +77,9 @@ export function registerBirdDetailRoute(app: Hono<{ Bindings: Env }>): void {
 		});
 
 		const [inatTaxonId, gbifTaxonKey, inatPlaceId] = await Promise.all([
-			searchInatTaxonId(scientificName),
+			body.inat?.taxonId ?? searchInatTaxonId(scientificName),
 			searchGbifTaxonKey(scientificName),
-			hasPosition ? fetchInatPlaceId(lat!, lng!) : Promise.resolve(null),
+			hasPosition && !body.inat?.taxon ? fetchInatPlaceId(lat!, lng!) : Promise.resolve(null),
 		]);
 
 		if (!inatTaxonId) {
@@ -95,10 +96,12 @@ export function registerBirdDetailRoute(app: Hono<{ Bindings: Env }>): void {
 		}
 
 		const sources = await Promise.allSettled([
-			inatTaxonId ? fetchInatTaxon(inatTaxonId, locale, inatPlaceId) : Promise.resolve(null),
+			// App-supplied iNaturalist data is used for this response only, never cached.
+			body.inat?.taxon ??
+				(inatTaxonId ? fetchInatTaxon(inatTaxonId, locale, inatPlaceId) : null),
 			hasPosition && inatTaxonId ?
-				fetchInatObservations(inatTaxonId, lat!, lng!)
-			:	Promise.resolve(null),
+				(body.inat?.observations ?? fetchInatObservations(inatTaxonId, lat!, lng!))
+			:	null,
 			fetchWikipediaSummary(scientificName, locale),
 			fetchWikipediaExtracts(scientificName, locale),
 			fetchXenoCantoRecordings(
@@ -152,7 +155,7 @@ export function registerBirdDetailRoute(app: Hono<{ Bindings: Env }>): void {
 		let descriptionIsFallback = false;
 		let finalDescriptionLong = descriptionLong;
 		if (!finalDescriptionLong && inatTaxon?.wikipedia_summary) {
-			finalDescriptionLong = inatTaxon.wikipedia_summary;
+			finalDescriptionLong = stripHtml(inatTaxon.wikipedia_summary);
 			descriptionIsFallback = true;
 		}
 
