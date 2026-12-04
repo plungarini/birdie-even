@@ -87,6 +87,7 @@ export interface BirdDetailRequest {
 	locale?: string;
 	lat?: number;
 	lng?: number;
+	inat?: import('../../server/shared/inat-types').InatData;
 }
 
 export interface PersonalStats {

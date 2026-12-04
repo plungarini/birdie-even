@@ -1,5 +1,6 @@
 import { config } from '../config';
 import type { BirdDetail, BirdDetailRequest } from './detail-types';
+import { fetchInatData } from './inat';
 
 const TIMEOUT_MS = 15_000;
 
@@ -11,6 +12,12 @@ export async function fetchBirdDetail(
 	request: BirdDetailRequest,
 	signal?: AbortSignal,
 ): Promise<BirdDetail> {
+	const position =
+		request.lat !== undefined && request.lng !== undefined ?
+			{ lat: request.lat, lng: request.lng }
+		:	null;
+	const inat = await fetchInatData(request.scientificName, request.locale ?? 'en', position, signal);
+
 	const controller = new AbortController();
 	const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
 
@@ -22,7 +29,7 @@ export async function fetchBirdDetail(
 		const res = await fetch(detailUrl(), {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify(request),
+			body: JSON.stringify({ ...request, inat }),
 			signal: combinedSignal,
 		});
 

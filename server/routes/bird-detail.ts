@@ -76,9 +76,9 @@ export function registerBirdDetailRoute(app: Hono<{ Bindings: Env }>): void {
 		});
 
 		const [inatTaxonId, gbifTaxonKey, inatPlaceId] = await Promise.all([
-			searchInatTaxonId(scientificName),
+			body.inat?.taxonId ?? searchInatTaxonId(scientificName),
 			searchGbifTaxonKey(scientificName),
-			hasPosition ? fetchInatPlaceId(lat!, lng!) : Promise.resolve(null),
+			hasPosition && !body.inat?.taxon ? fetchInatPlaceId(lat!, lng!) : Promise.resolve(null),
 		]);
 
 		if (!inatTaxonId) {
@@ -95,10 +95,12 @@ export function registerBirdDetailRoute(app: Hono<{ Bindings: Env }>): void {
 		}
 
 		const sources = await Promise.allSettled([
-			inatTaxonId ? fetchInatTaxon(inatTaxonId, locale, inatPlaceId) : Promise.resolve(null),
+			// App-supplied iNaturalist data is used for this response only, never cached.
+			body.inat?.taxon ??
+				(inatTaxonId ? fetchInatTaxon(inatTaxonId, locale, inatPlaceId) : null),
 			hasPosition && inatTaxonId ?
-				fetchInatObservations(inatTaxonId, lat!, lng!)
-			:	Promise.resolve(null),
+				(body.inat?.observations ?? fetchInatObservations(inatTaxonId, lat!, lng!))
+			:	null,
 			fetchWikipediaSummary(scientificName, locale),
 			fetchWikipediaExtracts(scientificName, locale),
 			fetchXenoCantoRecordings(

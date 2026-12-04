@@ -1,3 +1,5 @@
+import type { InatData } from './shared/inat-types';
+
 export type Env = {
 	BIRDNET_API_KEY: string;
 	BIRDNET_SERVER_URL: string;
@@ -15,6 +17,8 @@ export interface BirdDetailRequest {
 	locale?: string;
 	lat?: number;
 	lng?: number;
+	/** iNaturalist results fetched by the app; anything missing is fetched here. */
+	inat?: InatData;
 }
 
 export interface BirdDetailResponse {
