@@ -1,4 +1,5 @@
 import { CACHE_TTL, cacheGet, cacheKey, cacheSet } from './cache';
+import { USER_AGENT } from './user-agent';
 
 const XC_BASE = 'https://xeno-canto.org/api/3';
 const CACHE_VERSION = 7;
@@ -182,9 +183,13 @@ export async function fetchXenoCantoRecordings(
 		`&key=${apiKey}`;
 
 	try {
-		const res = await fetch(url, { signal: abortSignal });
+		const res = await fetch(url, {
+			signal: abortSignal,
+			headers: { 'User-Agent': USER_AGENT },
+		});
 
 		if (!res.ok) {
+			console.warn(`[birdie-proxy] XC recordings HTTP ${res.status} for ${scientificName}`);
 			if (res.status === 404) {
 				const empty = { recordings: [], numRecordings: 0 };
 				await cacheSet(key, empty, CACHE_TTL.negative);
@@ -210,7 +215,8 @@ export async function fetchXenoCantoRecordings(
 		const result = { recordings, numRecordings: total };
 		await cacheSet(key, result, CACHE_TTL.xenoCanto);
 		return result;
-	} catch {
+	} catch (err) {
+		console.warn(`[birdie-proxy] XC recordings failed for ${scientificName}`, err);
 		return null;
 	}
 }

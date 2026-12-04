@@ -1,6 +1,5 @@
 import { cacheGet, cacheKey, cacheSet, CACHE_TTL } from './cache';
-
-const USER_AGENT = 'BirdieEven/1.0 (bird-watcher-app; mailto:app@example.com)';
+import { USER_AGENT } from './user-agent';
 
 function wikipediaLocale(raw: string | null | undefined): string {
 	if (!raw) return 'en';

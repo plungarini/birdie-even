@@ -1,4 +1,5 @@
 import { cacheGet, cacheKey, cacheSet, CACHE_TTL } from './cache';
+import { USER_AGENT } from './user-agent';
 import { fetchWikipediaSummary } from './wikipedia';
 
 export type IucnCode = 'LC' | 'NT' | 'VU' | 'EN' | 'CR' | 'EW' | 'EX' | 'DD';
@@ -28,8 +29,6 @@ const SEVERITY_INDEX: Record<IucnCode, number> = {
 	EX: 6,
 	DD: 7,
 };
-
-const USER_AGENT = 'BirdieEven/1.0 (bird-watcher-app; mailto:app@example.com)';
 
 function shortLocale(raw: string | null | undefined): string {
 	if (!raw) return 'en';
