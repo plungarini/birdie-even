@@ -1,4 +1,5 @@
 import { config } from '../config';
+import { attachRarity } from './inat';
 import {
 	AnalyzeError,
 	type AnalyzeRequestPreferences,
@@ -66,5 +67,9 @@ export async function analyze(wavBlob: Blob, preferences: AnalyzeRequestPreferen
   if (body.error) throw new AnalyzeError(body.error, res.status, 'worker-error');
 
   const detections = Array.isArray(body.detections) ? body.detections : [];
+  const { lat, lon } = preferences;
+  if (typeof lat === 'number' && typeof lon === 'number') {
+    await attachRarity(detections, { lat, lng: lon });
+  }
   return detections.sort((a, b) => b.confidence - a.confidence);
 }

@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { USER_AGENT } from '../lib/user-agent';
 import type { Env } from '../types';
 
 const xcProxy = new Hono<{ Bindings: Env }>();
@@ -45,7 +46,10 @@ xcProxy.get('/audio/:id', async (c) => {
 
 	const upstreamUrl = `${XC_BASE}/${id}/download`;
 	const upstream = await fetch(upstreamUrl, {
-		headers: rangeHeader ? { Range: rangeHeader } : undefined,
+		headers: {
+			'User-Agent': USER_AGENT,
+			...(rangeHeader ? { Range: rangeHeader } : {}),
+		},
 	});
 	const upstreamStatus = upstream.status;
 	const upstreamContentType = upstream.headers.get('content-type') ?? '(none)';
