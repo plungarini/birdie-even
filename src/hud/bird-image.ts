@@ -1,3 +1,4 @@
+import { fetchableBirdImageUrl } from '../net/bird-image-url';
 import { IMG_H, IMG_W } from './constants';
 
 const FETCH_TIMEOUT_MS = 8000;
@@ -56,7 +57,7 @@ export async function loadBirdImageData(url: string): Promise<number[] | null> {
 	const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
 	let blob: Blob;
 	try {
-		const res = await fetch(url, { signal: controller.signal });
+		const res = await fetch(fetchableBirdImageUrl(url), { signal: controller.signal });
 		if (!res.ok) {
 			console.error('[birdie] image fetch non-ok', { url, status: res.status });
 			return null;
