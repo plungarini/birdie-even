@@ -1,0 +1,272 @@
+{
+	"card": {
+		"containerTotalNum": 12,
+		"textObject": [
+			{
+				"containerID": 1,
+				"containerName": "dateC",
+				"xPosition": 212,
+				"yPosition": 8,
+				"width": 116,
+				"height": 28,
+				"borderWidth": 0,
+				"paddingLength": 0,
+				"textColor": 4,
+				"content": ""
+			},
+			{
+				"containerID": 2,
+				"containerName": "footC",
+				"xPosition": 8,
+				"yPosition": 232,
+				"width": 344,
+				"height": 56,
+				"borderWidth": 0,
+				"paddingLength": 0,
+				"textColor": 2,
+				"content": ""
+			},
+			{
+				"containerID": 3,
+				"containerName": "midC",
+				"xPosition": 44,
+				"yPosition": 162,
+				"width": 264,
+				"height": 56,
+				"borderWidth": 0,
+				"paddingLength": 0,
+				"textColor": 3,
+				"content": ""
+			},
+			{
+				"containerID": 4,
+				"containerName": "name",
+				"xPosition": 128,
+				"yPosition": 58,
+				"width": 212,
+				"height": 56,
+				"borderWidth": 0,
+				"paddingLength": 0,
+				"textColor": 4,
+				"content": ""
+			},
+			{
+				"containerID": 5,
+				"containerName": "info",
+				"xPosition": 128,
+				"yPosition": 85,
+				"width": 212,
+				"height": 84,
+				"borderWidth": 0,
+				"paddingLength": 0,
+				"textColor": 2,
+				"content": ""
+			},
+			{
+				"containerID": 6,
+				"containerName": "bodyC",
+				"xPosition": 8,
+				"yPosition": 176,
+				"width": 336,
+				"height": 56,
+				"borderWidth": 0,
+				"paddingLength": 0,
+				"textColor": 3,
+				"content": ""
+			},
+			{
+				"containerID": 7,
+				"containerName": "sideCard",
+				"xPosition": 332,
+				"yPosition": 260,
+				"width": 20,
+				"height": 28,
+				"borderWidth": 0,
+				"paddingLength": 0,
+				"textColor": 4,
+				"content": ""
+			},
+			{
+				"containerID": 8,
+				"containerName": "sideDimCard",
+				"xPosition": 332,
+				"yPosition": 260,
+				"width": 20,
+				"height": 28,
+				"borderWidth": 0,
+				"paddingLength": 0,
+				"textColor": 2,
+				"content": ""
+			}
+		],
+		"imageObject": [
+			{
+				"containerID": 9,
+				"containerName": "logoL",
+				"xPosition": 8,
+				"yPosition": 8,
+				"width": 100,
+				"height": 28
+			},
+			{
+				"containerID": 10,
+				"containerName": "logoR",
+				"xPosition": 108,
+				"yPosition": 8,
+				"width": 100,
+				"height": 28
+			},
+			{
+				"containerID": 11,
+				"containerName": "art",
+				"xPosition": 8,
+				"yPosition": 58,
+				"width": 100,
+				"height": 100
+			},
+			{
+				"containerID": 12,
+				"containerName": "stripCard",
+				"xPosition": 332,
+				"yPosition": 268,
+				"width": 20,
+				"height": 20
+			}
+		]
+	},
+	"expanded": {
+		"containerTotalNum": 12,
+		"textObject": [
+			{
+				"containerID": 1,
+				"containerName": "dateE",
+				"xPosition": 212,
+				"yPosition": 8,
+				"width": 356,
+				"height": 28,
+				"borderWidth": 0,
+				"paddingLength": 0,
+				"textColor": 4,
+				"content": ""
+			},
+			{
+				"containerID": 2,
+				"containerName": "footE",
+				"xPosition": 8,
+				"yPosition": 232,
+				"width": 568,
+				"height": 56,
+				"borderWidth": 0,
+				"paddingLength": 0,
+				"textColor": 2,
+				"content": ""
+			},
+			{
+				"containerID": 3,
+				"containerName": "midE",
+				"xPosition": 156,
+				"yPosition": 162,
+				"width": 264,
+				"height": 56,
+				"borderWidth": 0,
+				"paddingLength": 0,
+				"textColor": 3,
+				"content": ""
+			},
+			{
+				"containerID": 4,
+				"containerName": "name",
+				"xPosition": 128,
+				"yPosition": 58,
+				"width": 212,
+				"height": 56,
+				"borderWidth": 0,
+				"paddingLength": 0,
+				"textColor": 4,
+				"content": ""
+			},
+			{
+				"containerID": 5,
+				"containerName": "info",
+				"xPosition": 128,
+				"yPosition": 85,
+				"width": 212,
+				"height": 84,
+				"borderWidth": 0,
+				"paddingLength": 0,
+				"textColor": 2,
+				"content": ""
+			},
+			{
+				"containerID": 6,
+				"containerName": "bodyE",
+				"xPosition": 8,
+				"yPosition": 176,
+				"width": 560,
+				"height": 56,
+				"borderWidth": 0,
+				"paddingLength": 0,
+				"textColor": 3,
+				"content": ""
+			},
+			{
+				"containerID": 7,
+				"containerName": "side",
+				"xPosition": 372,
+				"yPosition": 58,
+				"width": 192,
+				"height": 56,
+				"borderWidth": 0,
+				"paddingLength": 0,
+				"textColor": 4,
+				"content": ""
+			},
+			{
+				"containerID": 8,
+				"containerName": "sideDim",
+				"xPosition": 372,
+				"yPosition": 139,
+				"width": 192,
+				"height": 28,
+				"borderWidth": 0,
+				"paddingLength": 0,
+				"textColor": 2,
+				"content": ""
+			}
+		],
+		"imageObject": [
+			{
+				"containerID": 9,
+				"containerName": "logoL",
+				"xPosition": 8,
+				"yPosition": 8,
+				"width": 100,
+				"height": 28
+			},
+			{
+				"containerID": 10,
+				"containerName": "logoR",
+				"xPosition": 108,
+				"yPosition": 8,
+				"width": 100,
+				"height": 28
+			},
+			{
+				"containerID": 11,
+				"containerName": "art",
+				"xPosition": 8,
+				"yPosition": 58,
+				"width": 100,
+				"height": 100
+			},
+			{
+				"containerID": 12,
+				"containerName": "strip",
+				"xPosition": 372,
+				"yPosition": 109,
+				"width": 100,
+				"height": 32
+			}
+		]
+	}
+}
