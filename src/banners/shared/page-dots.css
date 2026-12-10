@@ -1,0 +1,34 @@
+.banner-dots {
+	position: relative;
+	display: flex;
+	width: max-content;
+	margin: 0.25rem auto 0;
+}
+
+.banner-dot {
+	display: flex;
+	height: 1.25rem;
+	align-items: center;
+	justify-content: center;
+	cursor: pointer;
+}
+
+.banner-dot > span {
+	border-radius: 9999px;
+	background: var(--color-text-dim);
+	opacity: 0.35;
+}
+
+.banner-pill {
+	position: absolute;
+	top: calc(50% - 2.5px);
+	left: 0;
+	border-radius: 9999px;
+	background: var(--color-text);
+	pointer-events: none;
+	transform-origin: left center;
+}
+
+.banner-pill--bar {
+	border-radius: 0;
+}

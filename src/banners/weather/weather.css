@@ -1,0 +1,37 @@
+/* Weather row: icon and temperature. 14px below the header chip (12px head margin + 2px). */
+.weather-row {
+	display: flex;
+	min-width: 0;
+	min-height: 2.5rem;
+	flex: none;
+	align-items: center;
+	gap: 0.5rem;
+	margin-top: 2px;
+}
+
+.weather-row > svg {
+	width: 40px;
+	height: 40px;
+}
+
+.weather-temp {
+	margin: 0;
+	font-size: 2.25rem;
+}
+
+/* Wind and rain inside the glass pane: plain meta items, no nested glass. */
+.weather-meta {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0 0.75rem;
+	margin-top: 0.5rem;
+}
+
+.weather-meta > span {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3rem;
+	white-space: nowrap;
+}
+
