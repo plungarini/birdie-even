@@ -1,4 +1,5 @@
 import { cacheGet, cacheKey, cacheSet, CACHE_TTL, coordinatesQuantized, dateBucket } from './cache';
+import { upstreamSignal } from './upstream';
 
 import type {
 	InatConservationStatus,
@@ -20,7 +21,7 @@ export type InatTaxonResult = InatTaxon;
 export type InatObservationsResult = InatObservations;
 
 async function fetchJson<T>(url: string, abortSignal?: AbortSignal): Promise<T> {
-	const res = await fetch(url, { signal: abortSignal });
+	const res = await fetch(url, { signal: upstreamSignal(abortSignal) });
 	if (!res.ok) {
 		throw new Error(`iNat ${res.status}: ${res.statusText}`);
 	}

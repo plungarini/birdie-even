@@ -1,15 +1,15 @@
 import { cacheGet, cacheKey, cacheSet, CACHE_TTL } from './cache';
-import { USER_AGENT } from './user-agent';
+import { upstreamSignal } from './upstream';
 
 function wikipediaLocale(raw: string | null | undefined): string {
 	if (!raw) return 'en';
 	return raw.replace(/_/g, '-').split('-')[0] || 'en';
 }
 
-async function fetchJson<T>(url: string, abortSignal?: AbortSignal): Promise<T> {
+async function fetchJson<T>(url: string, ua: string, abortSignal?: AbortSignal): Promise<T> {
 	const res = await fetch(url, {
-		signal: abortSignal,
-		headers: { 'User-Agent': USER_AGENT },
+		signal: upstreamSignal(abortSignal),
+		headers: { 'User-Agent': ua },
 	});
 	if (!res.ok) {
 		throw new Error(`Wikipedia ${res.status}: ${res.statusText}`);
@@ -26,6 +26,7 @@ export interface WikipediaSummary {
 export async function fetchWikipediaSummary(
 	title: string,
 	locale: string | null | undefined,
+	ua: string,
 	abortSignal?: AbortSignal,
 ): Promise<WikipediaSummary | null> {
 	const resolvedLocale = wikipediaLocale(locale);
@@ -35,7 +36,7 @@ export async function fetchWikipediaSummary(
 
 	const url = `https://${resolvedLocale}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`;
 	try {
-		const data = await fetchJson<WikipediaSummary>(url, abortSignal);
+		const data = await fetchJson<WikipediaSummary>(url, ua, abortSignal);
 		await cacheSet(key, data, CACHE_TTL.wikipediaSummary);
 		return data;
 	} catch {
@@ -46,7 +47,7 @@ export async function fetchWikipediaSummary(
 
 			const fallbackUrl = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`;
 			try {
-				const data = await fetchJson<WikipediaSummary>(fallbackUrl, abortSignal);
+				const data = await fetchJson<WikipediaSummary>(fallbackUrl, ua, abortSignal);
 				await cacheSet(fallbackKey, data, CACHE_TTL.wikipediaSummary);
 				return data;
 			} catch {
@@ -66,6 +67,7 @@ export interface WikipediaExtractsResult {
 export async function fetchWikipediaExtracts(
 	title: string,
 	locale: string | null | undefined,
+	ua: string,
 	abortSignal?: AbortSignal,
 ): Promise<string | null> {
 	const resolvedLocale = wikipediaLocale(locale);
@@ -85,7 +87,7 @@ export async function fetchWikipediaExtracts(
 	});
 	const url = `https://${resolvedLocale}.wikipedia.org/w/api.php?${params}`;
 	try {
-		const data = await fetchJson<WikipediaExtractsResult>(url, abortSignal);
+		const data = await fetchJson<WikipediaExtractsResult>(url, ua, abortSignal);
 		const pages = data.query?.pages;
 		if (!pages) return null;
 		const pageId = Object.keys(pages)[0];
@@ -114,7 +116,7 @@ export async function fetchWikipediaExtracts(
 		});
 		const fallbackUrl = `https://en.wikipedia.org/w/api.php?${fallbackParams}`;
 		try {
-			const data = await fetchJson<WikipediaExtractsResult>(fallbackUrl, abortSignal);
+			const data = await fetchJson<WikipediaExtractsResult>(fallbackUrl, ua, abortSignal);
 			const pages = data.query?.pages;
 			if (!pages) return null;
 			const pageId = Object.keys(pages)[0];
