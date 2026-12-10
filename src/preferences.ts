@@ -25,6 +25,8 @@ export interface BirdiePreferences {
 	debugMode: boolean;
 	/** The Home "Set your location" card was hidden with "Don't show again". */
 	locationPromptDismissed: boolean;
+	/** The Home "Reminders" card was hidden with "Don't show again". */
+	notifyPromptDismissed: boolean;
 }
 
 export interface BirdiePreferencesState {
@@ -51,6 +53,7 @@ const STORAGE_KEYS = {
 	sessionShowCity: 'birdie.preferences.sessionShowCity',
 	debugMode: 'birdie.preferences.debugMode',
 	locationPromptDismissed: 'birdie.preferences.locationPromptDismissed',
+	notifyPromptDismissed: 'birdie.preferences.notifyPromptDismissed',
 } satisfies Record<keyof BirdiePreferences, string>;
 
 export const preferenceRanges = Object.freeze({
@@ -78,6 +81,7 @@ export const defaultBirdiePreferences: BirdiePreferences = Object.freeze({
 	sessionShowCity: true,
 	debugMode: false,
 	locationPromptDismissed: false,
+	notifyPromptDismissed: false,
 });
 
 let bridge: EvenAppBridge | null = null;
@@ -189,6 +193,7 @@ function sanitizePreferences(
 		locationPromptDismissed: Boolean(
 			input.locationPromptDismissed ?? defaultBirdiePreferences.locationPromptDismissed,
 		),
+		notifyPromptDismissed: Boolean(input.notifyPromptDismissed ?? defaultBirdiePreferences.notifyPromptDismissed),
 	};
 }
 
@@ -205,6 +210,7 @@ function parseStoredValue<K extends keyof BirdiePreferences>(
 		case 'sessionShowCity':
 		case 'debugMode':
 		case 'locationPromptDismissed':
+		case 'notifyPromptDismissed':
 			return (raw === 'true') as BirdiePreferences[K];
 		case 'locationLat':
 		case 'locationLon': {

@@ -73,6 +73,10 @@ For local development, Vite proxies `/analyze` to the Wrangler dev server on por
 
 The BirdNET Python server (in `birdnet-server/`) can be deployed separately — see `birdnet-server/deploy.ps1` for a Windows deployment helper.
 
+### Notifications
+
+Opt-in glasses reminders (Settings, Widget): a daily nudge at dawn or a set hour with the bird of the day and sunrise time, a weekend streak reminder, and a milestone note. The phone mirrors the choices into the widget request (`nf`); the Worker stores an opted-in phone in the `Recipients` Durable Object (choices, time zone, ~50 km cell, life totals; 60 unused days) keyed by the `X-EvenHub-Recipient-Id` header and answers the Even app's `POST /notifications` poll (`server/routes/notifications.ts`, pure logic in `server/lib/notify/due.ts`). The Even app only sends that header with the widget request if it does; verify on a Private build with the widget on the Dashboard, and that notifications are enabled in the Even app (Settings, General, Notifications, Glasses, Sources, Plugins). The first deploy runs the `v1` Durable Object migration in `wrangler.toml`.
+
 ### Worker secrets
 
 Set locally in `.dev.vars` (see `.dev.vars.example`) and in production with `wrangler secret put`.

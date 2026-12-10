@@ -2,6 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { currentPlace } from '../../place';
 import { getJournalState, subscribeJournal } from '../../journal';
 import { getPreferencesState, subscribePreferences } from '../../preferences';
+import { getWidgetSettings, subscribeWidgetSettings } from '../../widget/store';
 import type { AnyBannerModule, BannerContext } from '../types';
 
 // Without a bridge (plain browser) preferences never hydrate: stop waiting after this.
@@ -10,12 +11,18 @@ const PREFS_WAIT_MS = 3_000;
 export function useBannerContext(): BannerContext {
 	const prefs = useSyncExternalStore(subscribePreferences, getPreferencesState);
 	const journal = useSyncExternalStore(subscribeJournal, getJournalState);
+	const widget = useSyncExternalStore(subscribeWidgetSettings, getWidgetSettings);
 	const [timedOut, setTimedOut] = useState(false);
 	useEffect(() => {
 		const timer = window.setTimeout(() => setTimedOut(true), PREFS_WAIT_MS);
 		return () => window.clearTimeout(timer);
 	}, []);
-	return { ready: prefs.hydrated || timedOut, place: currentPlace(), journal };
+	return {
+		ready: prefs.hydrated || timedOut,
+		place: currentPlace(),
+		notifyOn: widget.loaded || timedOut ? widget.notify.on : null,
+		journal,
+	};
 }
 
 export type BannerState = { status: 'hidden' } | { status: 'loading' } | { status: 'ready'; data: unknown };

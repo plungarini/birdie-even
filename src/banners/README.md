@@ -22,7 +22,7 @@ directly, so it never pulls React or CSS. `shared/` holds the slot, dots, hooks 
 
 ## Order
 
-`registry.ts` has four groups: `FIRST` (location, shown only with no place saved), `PINNED` (bird of the day,
+`registry.ts` has four groups: `FIRST` (location, shown only with no place saved, then reminders, shown only while glasses reminders are off), `PINNED` (bird of the day,
 weather, dawn chorus, fixed order), `SHUFFLE` (recently heard, milestone, future cards: random order, drawn once at
 module load, so stable for the session) and `LAST` (support, then Even Hub apps). That list is also the hook order
 of the carousel and never changes.
@@ -34,7 +34,7 @@ so the carousel never reorders under the user's finger.
 
 ## Dismissing a card
 
-Only the location card can be dismissed, and it is a real setting: `locationPromptDismissed` in
+The location and reminders cards can be dismissed (`notifyPromptDismissed` for the latter, same mechanism). The location one is a real setting: `locationPromptDismissed` in
 `src/preferences.ts` (Bridge Local Storage key `birdie.preferences.locationPromptDismissed`, written by the
 normal preference machinery). The card's "Don't show again" button sets it; saving a location resets it, and
 Settings > Location shows "Show again" while it is on. A card-level button is a `banner-hit` element that calls
