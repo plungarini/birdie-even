@@ -2,8 +2,10 @@ import { Hono } from 'hono';
 import { registerAnalyzeRoute } from './routes/analyze';
 import { registerBirdDetailRoute } from './routes/bird-detail';
 import { registerBirdImageRoute } from './routes/bird-image';
+import { registerBirdOfTheDayRoute } from './routes/bird-of-the-day';
 import { registerEnrichRoute } from './routes/enrich';
 import { registerReverseGeocodeRoute } from './routes/reverse-geocode';
+import { registerWidgetRoute } from './routes/widget';
 import { xcProxy } from './routes/xc-proxy';
 import type { Env } from './types';
 
@@ -13,7 +15,9 @@ registerAnalyzeRoute(app);
 registerEnrichRoute(app);
 registerBirdDetailRoute(app);
 registerBirdImageRoute(app);
+registerBirdOfTheDayRoute(app);
 registerReverseGeocodeRoute(app);
+registerWidgetRoute(app);
 app.route('/xc', xcProxy);
 
 export default app;

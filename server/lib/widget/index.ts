@@ -1,0 +1,1 @@
+export { composeWidget } from './compose';
