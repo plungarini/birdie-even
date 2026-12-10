@@ -79,3 +79,10 @@ describe.each(responses)('%s response', (name, response) => {
 		}
 	});
 });
+
+describe('public/widget notifications', () => {
+	it('polls the Worker at a valid interval', () => {
+		expect(manifest.notify).toEqual({ interval: 300, endpoint: 'https://birdie-even.plungarini.workers.dev/notifications' });
+		expect(manifest.notify.interval).toBeGreaterThanOrEqual(60);
+	});
+});

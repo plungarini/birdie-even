@@ -1,7 +1,13 @@
 // The value of every manifest query parameter, from the app's state. Pure.
 import { snapToCell } from '../../../server/shared/botd';
 import type { BotdConfig } from '../../../server/shared/botd-config';
-import { encodeLifeBlob, serializePrefs, type LifeBlob, type WidgetParam } from '../../../server/shared/widget';
+import {
+	encodeLifeBlob,
+	serializeNotify,
+	serializePrefs,
+	type LifeBlob,
+	type WidgetParam,
+} from '../../../server/shared/widget';
 import { languageOf, roundCoord } from '../../place';
 import type { WidgetSettings } from '../store';
 
@@ -30,7 +36,7 @@ export function widgetValues({ settings, place, botd, timeZone, life }: ValueSou
 		cell: widgetCell(place.lat, place.lon, botd),
 		lang: languageOf(place.locale),
 		tz: timeZone,
-		dp: settings.daypart,
+		nf: serializeNotify(settings.notify),
 		...(life ? { life: encodeLifeBlob(life) } : {}),
 	};
 }

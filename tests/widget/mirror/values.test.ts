@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_BOTD_CONFIG } from '../../../server/shared/botd-config';
-import { parsePrefs } from '../../../server/shared/widget';
+import { parseNotify, parsePrefs } from '../../../server/shared/widget';
 import { widgetValues, type ValueSources } from '../../../src/widget/mirror/values';
 import { createMirrorWriter } from '../../../src/widget/mirror/writer';
 
 const sources: ValueSources = {
-	settings: { view: 'today', prefs: parsePrefs('today.fact:0'), daypart: 'auto' },
+	settings: { view: 'today', prefs: parsePrefs('today.fact:0'), notify: parseNotify(null), loaded: true },
 	place: { lat: 45.464211, lon: 9.191383, locale: 'it' },
 	botd: DEFAULT_BOTD_CONFIG,
 	timeZone: 'Europe/Rome',
@@ -15,7 +15,7 @@ const sources: ValueSources = {
 describe('widgetValues', () => {
 	it('sends the cell, never the coordinates', () => {
 		const values = widgetValues(sources);
-		expect(values).toMatchObject({ view: 'today', p: 'today.fact:0', cell: '45.5,9', lang: 'it', dp: 'auto' });
+		expect(values).toMatchObject({ view: 'today', p: 'today.fact:0', cell: '45.5,9', lang: 'it' });
 		expect(JSON.stringify(values)).not.toMatch(/45\.46|9\.19/);
 	});
 

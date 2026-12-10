@@ -33,6 +33,11 @@
 	--bn-scene: url('../../assets/banners/flow-location.webp');
 }
 
+.banner-flow--notify {
+	--bn-scene: url('../../assets/banners/flow-notify.webp');
+	--bn-base: #0c3552;
+}
+
 .banner-flow--recent {
 	--bn-scene: url('../../assets/banners/flow-recent.webp');
 }

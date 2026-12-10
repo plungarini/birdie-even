@@ -29,7 +29,9 @@ const parts = (raw: string) =>
 		.map((s) => s.trim())
 		.filter(Boolean);
 
-export function parseBotdEnv(env: Record<string, string | undefined>): Partial<BotdConfig> {
+/** Any bindings object: only its string values are read. */
+export function parseBotdEnv(bindings: object): Partial<BotdConfig> {
+	const env = bindings as Record<string, string | undefined>;
 	const out: Partial<BotdConfig> = {};
 	for (const [name, key] of NUMERIC) {
 		const raw = env[name]?.trim();

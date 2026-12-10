@@ -15,6 +15,8 @@ export interface BannerContext {
 	ready: boolean;
 	/** Null until the user shares a location. */
 	place: Place | null;
+	/** Glasses reminders are on; null until the widget settings are read. */
+	notifyOn: boolean | null;
 	journal: ReturnType<typeof getJournalState>;
 }
 

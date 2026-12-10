@@ -26,6 +26,12 @@ const SCENES = {
 		stroke('M-60 420 C160 400 300 230 440 240 S620 170 720 110', '#073b42', 90, 0.8),
 		stroke('M-60 220 C80 200 160 40 300 20', '#114d4b', 60, 0.8),
 	], 7],
+	// Reminders: blue ribbons falling from the top right, apart from the teal of Location.
+	'flow-notify': [WHITE, ['#0c3552', '#123f66'], [0.2, 1], [
+		stroke('M720 -40 C560 -20 480 200 340 200 S120 300 -60 330', '#1a4d78', 80, 0.9),
+		stroke('M720 80 C580 90 500 280 360 290 S160 360 -60 420', '#082a45', 90, 0.8),
+		stroke('M720 -120 C620 -100 560 60 460 70', '#163f63', 60, 0.8),
+	], 7],
 	// Recently heard: rings spreading from the bottom right, like a call.
 	'flow-recent': [WHITE, ['#0e514b', '#0a4747'], [0.4, 1], [
 		...[110, 230, 350, 470, 590].map((r, i) =>

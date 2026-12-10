@@ -4,13 +4,14 @@ import { dawnChorusBanner } from './dawn-chorus/ui';
 import { evenhubAppsBanner } from './evenhub-apps/ui';
 import { locationBanner } from './location/ui';
 import { milestoneBanner } from './milestone/ui';
+import { notificationsBanner } from './notifications/ui';
 import { recentlyHeardBanner } from './recently-heard/ui';
 import { supportBanner } from './support/ui';
 import type { AnyBannerModule } from './types';
 import { weatherBanner } from './weather/ui';
 
-// Always first (it only shows while no place is saved).
-const FIRST: AnyBannerModule[] = [locationBanner];
+// Always first, in this order: location (while no place is saved), then reminders (while they are off).
+const FIRST: AnyBannerModule[] = [locationBanner, notificationsBanner];
 
 // Fixed positions, in this order. A module with `priority` (dawn chorus) is also listed here for
 // its normal slot, but the carousel moves it to the front while it is active at launch.

@@ -1,11 +1,11 @@
 // The widget choices made in Settings. Held in memory and hydrated from bridge storage; the mirror is
 // the only writer of the stored keys, so a change here is saved by whoever subscribes.
 import {
-	parseDaypartPref,
+	parseNotify,
 	parsePrefs,
 	parseViewId,
 	WIDGET_STORAGE_KEYS,
-	type DaypartPref,
+	type NotifyPrefs,
 	type WidgetPrefs,
 	type WidgetViewId,
 } from '../../../server/shared/widget';
@@ -13,10 +13,17 @@ import {
 export interface WidgetSettings {
 	view: WidgetViewId;
 	prefs: WidgetPrefs;
-	daypart: DaypartPref;
+	notify: NotifyPrefs;
+	/** The stored choices were read (false until then, or for good without a bridge). */
+	loaded: boolean;
 }
 
-const defaults = (): WidgetSettings => ({ view: parseViewId(null), prefs: parsePrefs(null), daypart: 'auto' });
+const defaults = (): WidgetSettings => ({
+	view: parseViewId(null),
+	prefs: parsePrefs(null),
+	notify: parseNotify(null),
+	loaded: false,
+});
 
 let state: WidgetSettings = defaults();
 const touched = new Set<keyof WidgetSettings>();
@@ -47,10 +54,15 @@ export async function hydrateWidgetSettings(read: (key: string) => Promise<strin
 			return '';
 		}
 	};
-	const [view, prefs, daypart] = await Promise.all(
-		[WIDGET_STORAGE_KEYS.view, WIDGET_STORAGE_KEYS.p, WIDGET_STORAGE_KEYS.dp].map(stored),
+	const [view, prefs, nf] = await Promise.all(
+		[WIDGET_STORAGE_KEYS.view, WIDGET_STORAGE_KEYS.p, WIDGET_STORAGE_KEYS.nf].map(stored),
 	);
-	const loaded: WidgetSettings = { view: parseViewId(view), prefs: parsePrefs(prefs), daypart: parseDaypartPref(daypart) };
+	const loaded: WidgetSettings = {
+		view: parseViewId(view),
+		prefs: parsePrefs(prefs),
+		notify: parseNotify(nf),
+		loaded: true,
+	};
 	const kept = Object.fromEntries([...touched].map((key) => [key, state[key]]));
 	state = { ...loaded, ...kept };
 	notify();
