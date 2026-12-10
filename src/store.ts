@@ -182,6 +182,23 @@ export const birdieStore = {
     notify();
   },
 
+  /** Drop species deleted from the Journal from the in-memory heard list. */
+  forgetSpecies: (keys: string[]) => {
+    const gone = new Set(keys);
+    if (!state.detectionOrder.some((k) => gone.has(k))) return;
+    const byKey = { ...state.detectionsByKey };
+    for (const k of gone) delete byKey[k];
+    state = {
+      ...state,
+      detectionsByKey: byKey,
+      detectionOrder: state.detectionOrder.filter((k) => !gone.has(k)),
+      latestBirdKey: state.latestBirdKey && gone.has(state.latestBirdKey) ? null : state.latestBirdKey,
+      latestBirdKeys: state.latestBirdKeys.filter((k) => !gone.has(k)),
+      latestNewKeys: state.latestNewKeys.filter((k) => !gone.has(k)),
+    };
+    notify();
+  },
+
   setLatestNewKeys: (keys: string[]) => {
     state = { ...state, latestNewKeys: keys };
     notify();

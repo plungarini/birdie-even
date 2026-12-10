@@ -1,5 +1,5 @@
 // menus.ts - Native contextual menus (tap, then long press) per HUD layout.
-// Order: page-specific actions first, then Close last (the OS does not add a close row).
+// Order: page-specific actions first, (the OS adds its own Close row).
 // Birdie has no glasses pages, so there are no page items. A menu only changes on
 // page rebuild, so every layout carries its own menu.
 
@@ -9,11 +9,10 @@ export const MENU_ID = {
 	startListening: 1,
 	stopListening: 2,
 	retry: 3,
-	close: 99,
 } as const;
 
 const item = (itemName: string, itemID: number) => new MenuItemProperty({ itemName, itemID });
-const menu = (...items: MenuItemProperty[]) => new MenuContainerProperty({ menuItems: [...items, item('Close', MENU_ID.close)] });
+const menu = (...items: MenuItemProperty[]) => new MenuContainerProperty({ menuItems: items });
 
 export const homeMenu = () => menu(item('Start listening', MENU_ID.startListening));
 export const errorMenu = () => menu(item('Retry', MENU_ID.retry));
