@@ -1,5 +1,5 @@
 import { OsEventTypeList, waitForEvenAppBridge, type EvenAppBridge } from '@evenrealities/even_hub_sdk';
-import { initCapture, startCapture, stopCapture } from './audio/capture';
+import { initCapture, resumeCaptureIfStalled, startCapture, stopCapture } from './audio/capture';
 import { config } from './config';
 import { registerCaptureControlHandler } from './control';
 import { generateBlackImageData, generateFrameImageData, loadBirdImageData } from './hud/bird-image';
@@ -11,6 +11,7 @@ import {
 	buildFooterText,
 	buildHeaderText,
 	buildWaveContent,
+	initialListeningContents,
 	renderInitialListeningHud,
 	renderStaticHud,
 } from './hud/render';
@@ -24,9 +25,11 @@ import {
 	endSession as journalEndSession,
 	getJournalIndex,
 	initJournalRepository,
+	isInSessionDraft,
 	isNewToday,
 	isSessionActive as journalIsActive,
 	recordDetections as journalRecordDetections,
+	subscribeJournal,
 } from './journal';
 import { analyze } from './net/client';
 import { AnalyzeError, type EnrichedDetection } from './net/types';
@@ -46,6 +49,9 @@ let hasLoggedFirstAudioPacket = false;
 let lastAudioDiagnosticsAt = 0;
 let captureSessionToken = 0;
 let shouldKeepListening = false;
+// The exit dialogue was requested with the mic already stopped. If the user cancels it, the
+// listening state is reset on their next action (not before: a rebuild could cover the dialogue).
+let exitRequested = false;
 
 // Listening-mode loops & state.
 const waveBuffer = new WaveformBuffer();
@@ -59,7 +65,8 @@ let imageContainerClear = true;
 let homeImageSent = false;
 // True while the "Stop this session?" overlay is shown on top of the listening page.
 // The overlay is a container of that same page, so showing it is a text upgrade: the wave
-// animation, the bird info and the photo behind it are never rebuilt or paused.
+// animation, the bird info and the photo behind it are never rebuilt or paused. Answering
+// "No" rebuilds the page, because a blanked overlay would stay on top of the content.
 let confirmingStop = false;
 let stopChoiceYes = false; // default selection is "No": a stray tap never ends a session
 const STOP_OVERLAY_INNER_W = CONFIRM_W - 8; // container width minus padding
@@ -77,17 +84,58 @@ function stopOverlayContent(): string {
 function hideStopOverlay(): void {
 	if (!confirmingStop) return;
 	confirmingStop = false;
-	if (isListeningLayoutActive()) {
-		hudSession?.upgradeText('stopConfirm', ' ');
-		void generateBlackImageData(CONFIRM_W, CONFIRM_H).then((b) => {
-			if (!confirmingStop && isListeningLayoutActive()) hudSession?.upgradeImage('stopFrame', b);
-		});
+	blankStopOverlay();
+}
+
+function blankStopOverlay(): void {
+	if (!isListeningLayoutActive()) return;
+	hudSession?.upgradeText('stopConfirm', ' ');
+	void generateBlackImageData(CONFIRM_W, CONFIRM_H).then((b) => {
+		if (!confirmingStop && isListeningLayoutActive()) hudSession?.upgradeImage('stopFrame', b);
+	});
+}
+
+/** Redraw the listening page with its current contents, removing the overlay containers' pixels. */
+async function restoreListeningPage(): Promise<void> {
+	if (!hudSession || !isListeningLayoutActive()) return;
+	const rebuilt = await hudSession.rebuild({
+		layout: LAYOUTS.listening,
+		textContents: {
+			...initialListeningContents(),
+			wave: buildWaveContent(animTick, waveBuffer.toArrayTopToBottom()),
+			birdHeader: popupHeaderContent || ' ',
+			birdBody: popupBodyContent || ' ',
+			birdFooter: popupFooterContent || ' ',
+		},
+	});
+	if (!rebuilt) {
+		// The overlay may have been reopened meanwhile: leave it alone then.
+		if (!confirmingStop) blankStopOverlay();
+		return;
+	}
+
+	// The rebuild emptied the image containers: send the current photo again.
+	const key = popupSpeciesKey;
+	const url = key === null ? undefined : birdieStore.getState().detectionsByKey[key]?.image_url;
+	if (!url) {
+		imageContainerClear = true;
+		return;
+	}
+	const imageData = await loadBirdImageData(url);
+	if (imageData && popupSpeciesKey === key && isListeningLayoutActive()) {
+		hudSession.upgradeImage('birdImage', imageData);
+		imageContainerClear = false;
 	}
 }
 
 function handleCaptureIntent(intent: 'start' | 'stop' | 'toggle' = 'toggle') {
 	// Starting or stopping from anywhere else always supersedes an open confirmation.
 	hideStopOverlay();
+	if (exitRequested) {
+		exitRequested = false;
+		shouldKeepListening = false;
+		stateMachine.stopListening();
+	}
 	const currentType = stateMachine.getState().type;
 	const wantsStart = intent === 'start' || (intent === 'toggle' && (currentType === 'IDLE' || currentType === 'ERROR'));
 
@@ -126,7 +174,8 @@ function answerStopConfirmation(): void {
 		handleCaptureIntent('stop');
 		return;
 	}
-	hideStopOverlay();
+	confirmingStop = false;
+	restoreListeningPage().catch((err) => console.error('[birdie] restoreListeningPage failed', err));
 }
 
 function closeApp(bridge: EvenAppBridge): void {
@@ -136,11 +185,12 @@ function closeApp(bridge: EvenAppBridge): void {
 	captureSessionToken += 1;
 	analysisInFlight = false;
 	birdieStore.setCaptureActive(false);
+	exitRequested = isListeningState(stateMachine.getState().type);
 	void stopCapture();
 	void bridge.shutDownPageContainer(1).catch((err) => console.error('[birdie] shutDownPageContainer failed', err));
 }
 
-function handleMenuSelection(itemID: number, bridge: EvenAppBridge): void {
+function handleMenuSelection(itemID: number): void {
 	switch (itemID) {
 		case MENU_ID.startListening:
 		case MENU_ID.retry:
@@ -148,9 +198,6 @@ function handleMenuSelection(itemID: number, bridge: EvenAppBridge): void {
 			break;
 		case MENU_ID.stopListening:
 			requestStopConfirmation();
-			break;
-		case MENU_ID.close:
-			closeApp(bridge);
 			break;
 	}
 }
@@ -380,6 +427,14 @@ async function main() {
 	hudSession = new HudSession(bridge);
 	await initPreferences(bridge);
 	await initJournalRepository(bridge);
+	// Species that leave the life list (deleted sessions) also leave the heard list.
+	let lifeKeys = Object.keys(getJournalIndex().lifeList);
+	subscribeJournal(() => {
+		const { lifeList } = getJournalIndex();
+		const gone = lifeKeys.filter((key) => !lifeList[key] && !isInSessionDraft(key));
+		lifeKeys = Object.keys(lifeList);
+		if (gone.length > 0) birdieStore.forgetSpecies(gone);
+	});
 	homeOrchestrator = createHomeOrchestrator(hudSession);
 	birdieStore.setPreferences(getPreferencesState().values);
 	subscribePreferences(() => {
@@ -544,6 +599,7 @@ async function main() {
 
 		if (type === OsEventTypeList.FOREGROUND_ENTER_EVENT) {
 			console.log('[birdie] foreground enter');
+			void resumeCaptureIfStalled();
 			return;
 		}
 
@@ -552,15 +608,18 @@ async function main() {
 			return;
 		}
 
-		if (type === OsEventTypeList.ABNORMAL_EXIT_EVENT) {
-			console.log('[birdie] abnormal exit');
+		// The host is closing the page (the menu's Close item, the exit dialogue, or a lost link):
+		// release the mic and save the session.
+		if (type === OsEventTypeList.SYSTEM_EXIT_EVENT || type === OsEventTypeList.ABNORMAL_EXIT_EVENT) {
+			console.log('[birdie] exit', { type });
+			handleCaptureIntent('stop');
 			return;
 		}
 
 		// Menu selections carry no textEvent/sysEvent type: handle them before tap logic.
 		const menuItemID = event.menuItemClickEvent?.itemID;
 		if (menuItemID !== undefined) {
-			handleMenuSelection(menuItemID, bridge);
+			handleMenuSelection(menuItemID);
 			return;
 		}
 
@@ -569,6 +628,12 @@ async function main() {
 		// first so we don't leave the mic hot on exit.
 		if (type === OsEventTypeList.DOUBLE_CLICK_EVENT) {
 			closeApp(bridge);
+			return;
+		}
+
+		// The exit dialogue was cancelled: this gesture only brings the HUD back in step.
+		if (exitRequested && hasInteractionEvent) {
+			handleCaptureIntent('stop');
 			return;
 		}
 

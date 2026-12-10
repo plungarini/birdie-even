@@ -32,8 +32,12 @@ let firstAudioEventLogged = false;
 let pendingWaveformPeak = 0;
 let lastWaveformEmitAt = 0;
 let activeSource: 'g2' | 'phone' | null = null;
+let lastChunkAt = 0;
+// Bumped by every start and stop, so a start that resolves late knows it was superseded.
+let captureGeneration = 0;
 
 const WAVEFORM_EMIT_INTERVAL_MS = 84;
+const STALLED_AUDIO_MS = 3_000;
 
 function applyMicGain(pcm: Uint8Array, gain: number): Uint8Array {
 	if (gain <= 1.0001) return pcm;
@@ -131,6 +135,7 @@ export function initCapture(
 			onAudioChunk?.(chunk.byteLength);
 
 			const now = Date.now();
+			lastChunkAt = now;
 			pendingWaveformPeak = Math.max(pendingWaveformPeak, computeChunkPeak(chunk));
 			if (now - lastWaveformEmitAt >= WAVEFORM_EMIT_INTERVAL_MS) {
 				onWaveformPeak?.(pendingWaveformPeak);
@@ -148,13 +153,23 @@ export async function startCapture(): Promise<void> {
 	pendingWaveformPeak = 0;
 	lastWaveformEmitAt = 0;
 	pcmBuffer.clear();
+	const generation = ++captureGeneration;
 	const flushIntervalMs = getBirdiePreferences().inferenceIntervalMs;
 
 	try {
 		const source = activeSource === 'phone' ? AudioInputSource.Phone : AudioInputSource.Glasses;
-		await bridge!.audioControl(true, source);
+		const ok = await bridge!.audioControl(true, source);
+		if (generation !== captureGeneration) {
+			// Stopped while the host was opening the mic: never leave it hot.
+			if (!active) await bridge!.audioControl(false);
+			return;
+		}
+		// The host reports a refusal (no permission, no startup page) as `false`, not as a throw.
+		if (ok === false) throw new Error('Microphone unavailable');
+		lastChunkAt = Date.now();
 		onCaptureState?.('started');
 	} catch (err) {
+		if (generation !== captureGeneration) return;
 		console.error('[capture] startCapture failed', { source: activeSource, err });
 		active = false;
 		activeSource = null;
@@ -182,6 +197,7 @@ export async function stopCapture(): Promise<void> {
 	}
 	active = false;
 	activeSource = null;
+	captureGeneration += 1;
 	pendingWaveformPeak = 0;
 	lastWaveformEmitAt = 0;
 
@@ -196,5 +212,18 @@ export async function stopCapture(): Promise<void> {
 		onCaptureState?.('stopped');
 	} catch (err) {
 		console.error('[capture] stopCapture failed', { err });
+	}
+}
+
+/** Reopen the mic if it went quiet while the WebView was in the background. */
+export async function resumeCaptureIfStalled(): Promise<void> {
+	if (!bridge || !active || Date.now() - lastChunkAt < STALLED_AUDIO_MS) return;
+	lastChunkAt = Date.now();
+	const source = activeSource === 'phone' ? AudioInputSource.Phone : AudioInputSource.Glasses;
+	try {
+		const ok = await bridge.audioControl(true, source);
+		if (!ok) console.warn('[capture] resume refused', { source: activeSource });
+	} catch (err) {
+		console.error('[capture] resume failed', { err });
 	}
 }

@@ -9,6 +9,7 @@
 // 30 days. Misses get a short negative cache so transient upstream hiccups
 // don't pin BL to em-dash.
 import { CACHE_TTL, cacheGet, cacheKey, cacheSet, coordinatesQuantized } from './cache';
+import { upstreamSignal } from './upstream';
 
 const REVERSE_GEOCODE_TTL = 60 * 60 * 24 * 30; // 30 days for hits
 
@@ -88,7 +89,7 @@ export async function fetchCityForCoords(
 
 	try {
 		const res = await fetch(url, {
-			signal: abortSignal,
+			signal: upstreamSignal(abortSignal),
 			headers: { Accept: 'application/json' },
 		});
 		if (!res.ok) {

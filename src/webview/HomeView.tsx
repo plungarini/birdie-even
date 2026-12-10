@@ -1,5 +1,5 @@
 import { Button, Card, StatusDot, allIcons } from 'even-toolkit/web';
-import React, { useEffect, useRef, useSyncExternalStore, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useSyncExternalStore, useState } from 'react';
 import { requestCaptureControl } from '../control';
 import {
 	getJournalIndex,
@@ -9,9 +9,19 @@ import {
 } from '../journal';
 import { birdieStore, selectOrderedDetections } from '../store';
 import type { AggregatedDetection, BirdieStoreState } from '../store';
-import { DetectionCard, type DetectionCardData } from './DetectionCard';
+import { BirdList, BirdRow, type BirdRowData } from './BirdRow';
 import { BirdDetailPopup } from './detail-popup';
-import { buildBirdDetailsUrl, copyTextWithExecCommand, displayCommonName } from './utils';
+import { prefetchBirdDetail } from '../net/detail-cache';
+import { getBirdiePreferences } from '../preferences';
+import { getBotd, localDayKey } from '../points';
+import { BannerCarousel } from '../banners/BannerCarousel';
+import { StatsGrid } from './home/StatsGrid';
+import {
+	buildBirdDetailsUrl,
+	copyTextWithExecCommand,
+	displayCommonName,
+	formatShortRelative,
+} from './utils';
 import type { PersonalStats } from '../net/detail-types';
 
 type SvgIcon = React.FC<React.SVGProps<SVGSVGElement>>;
@@ -54,7 +64,7 @@ function LiveWaveform({ peaks, active }: { peaks: number[]; active: boolean }) {
 								width={barWidth}
 								height={barHeight}
 								rx={barWidth / 2}
-								fill={active ? 'rgba(43, 58, 42, 0.9)' : 'rgba(92, 108, 87, 0.36)'}
+								fill='currentColor' fillOpacity={active ? 0.9 : 0.3}
 							/>
 						);
 					})}
@@ -69,12 +79,16 @@ export function HomeView() {
 	useJournal(); // re-render when life list updates
 	const { hudStateType, lastError, isCaptureActive, waveformPeaks, latestBirdKeys, latestBirdUpdatedAt } = state;
 	const ordered = selectOrderedDetections(state);
-	const featured = ordered[0] ?? null;
-	const modeToneClass = hudStateType === 'LISTENING' || hudStateType === 'ANALYZING' ? 'birdie-subtle-shimmer' : '';
-
+	
 	const [blimpingKeys, setBlimpingKeys] = useState<ReadonlySet<string>>(new Set());
 	const blimpTimers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
-	const [popupSpecies, setPopupSpecies] = useState<DetectionCardData | null>(null);
+	const [popupSpecies, setPopupSpecies] = useState<BirdRowData | null>(null);
+	const [bannerPopup, setBannerPopup] = useState<{
+		scientificName: string;
+		commonName: string;
+		imageUrl: string | null;
+		imageCredit?: string | null;
+	} | null>(null);
 	const [toast, setToast] = useState('');
 	const toastTimeoutRef = useRef<number | null>(null);
 
@@ -103,7 +117,22 @@ export function HomeView() {
 		};
 	}, []);
 
-	function showToast(message: string) {
+	// Warm the detail cache as birds are heard, so opening one is instant.
+	useEffect(() => {
+		if (!latestBirdKeys.length) return;
+		const prefs = getBirdiePreferences();
+		for (const name of latestBirdKeys) {
+			prefetchBirdDetail({
+				scientificName: name,
+				locale: prefs.locale,
+				...(prefs.locationLat != null && prefs.locationLon != null ?
+					{ lat: prefs.locationLat, lng: prefs.locationLon }
+				:	{}),
+			});
+		}
+	}, [latestBirdKeys, latestBirdUpdatedAt]);
+
+	const showToast = useCallback((message: string) => {
 		setToast(message);
 		if (toastTimeoutRef.current !== null) {
 			window.clearTimeout(toastTimeoutRef.current);
@@ -112,9 +141,9 @@ export function HomeView() {
 			setToast('');
 			toastTimeoutRef.current = null;
 		}, 2200);
-	}
+	}, []);
 
-	function handleCopyBirdUrl(detection: DetectionCardData) {
+	const handleCopyBirdUrl = useCallback((detection: BirdRowData) => {
 		const url = buildBirdDetailsUrl(detection);
 		if (!url) {
 			showToast('Bird details URL unavailable');
@@ -122,10 +151,33 @@ export function HomeView() {
 		}
 		const copied = copyTextWithExecCommand(url);
 		showToast(copied ? 'Copied bird details URL' : 'Copy failed');
+	}, [showToast]);
+
+	const handleTapDetection = useCallback((d: BirdRowData) => setPopupSpecies(d), []);
+
+	const handleOpenBannerBird = useCallback(
+		(scientificName: string, commonName: string, imageUrl: string | null, imageCredit?: string | null) =>
+			setBannerPopup({ scientificName, commonName, imageUrl, imageCredit }),
+		[],
+	);
+
+	function bannerPersonalStats(scientificName: string): PersonalStats {
+		const live = state.detectionsByKey[scientificName];
+		if (live) return popupPersonalStats(live);
+		const entry = getJournalIndex().lifeList[scientificName];
+		return entry ?
+				{
+					firstIdentifiedAt: entry.firstIdentifiedAt,
+					lastDetectedAt: entry.lastDetectedAt,
+					detectionCount: entry.detectionCount,
+				}
+			:	{ firstIdentifiedAt: 0, lastDetectedAt: 0, detectionCount: 0 };
 	}
 
-	function handleTapDetection(d: DetectionCardData) {
-		setPopupSpecies(d);
+	function isCardBotd(d: AggregatedDetection): boolean {
+		const botd = getBotd();
+		if (botd && botd.day === localDayKey(Date.now()) && botd.scientificName === d.scientific_name) return true;
+		return getJournalIndex().lifeList[d.scientific_name]?.botdAt != null;
 	}
 
 	function popupPersonalStats(d: AggregatedDetection): PersonalStats {
@@ -145,81 +197,81 @@ export function HomeView() {
 
 	const statusLine =
 		isCaptureActive
-			? 'Click to stop a listening session.'
-			: 'Click to start a listening session.';
+			? 'Tap to stop the session.'
+			: 'Tap to start a session.';
 
 	return (
 		<div className="birdie-scroll-panel">
-			<div className="flex flex-col gap-5 pb-6">
-				<Card padding="none" className={`birdie-surface-card birdie-hero ${modeToneClass}`}>
-					<div className="birdie-card-body birdie-card-body--hero relative flex flex-col gap-5">
-						<div className="flex items-start justify-between gap-4">
-							<div className="flex min-w-0 flex-col gap-2">
-								<p className="birdie-section-kicker">birdie companion</p>
-								<h2 className="text-[1.9rem] leading-[1.02] tracking-[-0.04em] text-text">
-									Listen for the next bird.
-								</h2>
+			<div className="flex flex-col gap-3 pb-6">
+				<BannerCarousel onOpenBird={handleOpenBannerBird} />
+				<StatsGrid />
+
+				<Card padding="none" className="birdie-surface-card overflow-hidden">
+					<div className="birdie-card-body flex flex-col gap-3">
+						<div className="flex items-center justify-between gap-3">
+							<div className="min-w-0">
+								<p className="text-normal-title text-text">
+									{isCaptureActive ? 'Listening' : 'Not listening'}
+								</p>
+								<p className="mt-0.5 text-detail text-text-dim">{statusLine}</p>
 							</div>
 							<div className={isCaptureActive ? 'birdie-hero__pulse' : ''}>
 								<StatusDot connected={isCaptureActive} />
 							</div>
 						</div>
-						<p className="max-w-[30ch] text-normal-body leading-snug text-text-dim">{statusLine}</p>
 
-						<div className="flex flex-col gap-3">
-							{isCaptureActive ? <LiveWaveform peaks={waveformPeaks} active={isCaptureActive} /> : null}
-							<Button
-								variant={isCaptureActive ? 'danger' : 'default'}
-								onClick={() => requestCaptureControl(isCaptureActive ? 'stop' : 'start')}
-								className={`birdie-listen-button ${isCaptureActive ? 'birdie-listen-button--stop' : ''}`}
-							>
-								{isCaptureActive ? 'Stop listening' : 'Start listening'}
-							</Button>
-						</div>
+						{isCaptureActive ? <LiveWaveform peaks={waveformPeaks} active={isCaptureActive} /> : null}
+						<Button
+							variant={isCaptureActive ? 'danger' : 'default'}
+							onClick={() => requestCaptureControl(isCaptureActive ? 'stop' : 'start')}
+							className={`birdie-listen-button ${isCaptureActive ? 'birdie-listen-button--stop' : ''}`}
+						>
+							{isCaptureActive ? 'Stop listening' : 'Start listening'}
+						</Button>
 
-						{!featured ? (
-							<div className="rounded-[18px] border border-dashed border-border bg-white px-4 py-5">
-								<div className="flex flex-col items-center gap-3 text-center">
-									<IcBird width={30} height={30} className="text-text-dim" />
-									<div className="space-y-1">
-										<p className="text-normal-title text-text">No detections yet</p>
-										<p className="mx-auto max-w-[24ch] text-normal-body text-text-dim">
-											Start listening near an open window or outside.
-										</p>
-									</div>
-								</div>
+						{ordered.length === 0 ? (
+							<div className="flex flex-col items-center gap-2 rounded-[6px] bg-surface-light px-4 py-5 text-center">
+								<IcBird width={28} height={28} className="text-text-dim" />
+								<p className="text-normal-title text-text">No detections yet</p>
+								<p className="mx-auto max-w-[26ch] text-detail text-text-dim">
+									Start listening near an open window or outside.
+								</p>
 							</div>
-						) : null}
+						) : (
+							<div className="-mb-1.5 flex items-center justify-between gap-3">
+								<p className="birdie-section-kicker">Heard</p>
+								<p className="text-detail text-text-dim">{ordered.length} species</p>
+							</div>
+						)}
 					</div>
+
+					{ordered.length > 0 ? (
+						<BirdList className="border-t border-border">
+							{ordered.map((d) => (
+								<BirdRow
+									key={d.scientific_name}
+									bird={d}
+									timeLabel={formatShortRelative(d.lastDetectedAt)}
+									isBlimping={blimpingKeys.has(d.scientific_name)}
+									isNew={isCardNewToday(d)}
+									isBotd={isCardBotd(d)}
+									onCopyUrl={handleCopyBirdUrl}
+									onTap={handleTapDetection}
+								/>
+							))}
+						</BirdList>
+					) : null}
 				</Card>
 
 				{lastError && hudStateType === 'ERROR' && (
-					<Card padding="none" className="birdie-surface-card border-negative/30 bg-negative/5">
+					<Card padding="none" className="birdie-surface-card">
 						<div className="birdie-card-body">
-							<p className="text-detail text-text-dim uppercase tracking-[0.28em] mb-2">Recovery note</p>
+							<p className="birdie-section-kicker mb-2">Error</p>
 							<p className="text-normal-body text-negative">{lastError}</p>
 						</div>
 					</Card>
 				)}
 
-				{ordered.length > 0 ? (
-					<section className="flex flex-col gap-3">
-						<div className="flex items-center justify-between gap-3">
-							<p className="birdie-section-title">Birds heard</p>
-							<p className="text-detail text-text-dim">{ordered.length} species tracked</p>
-						</div>
-						{ordered.map((d) => (
-							<DetectionCard
-								key={d.scientific_name}
-								detection={d}
-								isBlimping={blimpingKeys.has(d.scientific_name)}
-								isNewToday={isCardNewToday(d)}
-								onCopyUrl={handleCopyBirdUrl}
-								onTap={handleTapDetection}
-							/>
-						))}
-					</section>
-				) : null}
 			</div>
 
 			{toast && (
@@ -235,6 +287,20 @@ export function HomeView() {
 						</p>
 					</div>
 				</div>
+			)}
+
+			{bannerPopup && (
+				<BirdDetailPopup
+					scientificName={bannerPopup.scientificName}
+					onClose={() => setBannerPopup(null)}
+					personalStats={bannerPersonalStats(bannerPopup.scientificName)}
+					birdUrl={null}
+					fallback={{
+						commonName: bannerPopup.commonName,
+						imageUrl: bannerPopup.imageUrl,
+						imageCredit: bannerPopup.imageCredit,
+					}}
+				/>
 			)}
 
 			{popupSpecies && (

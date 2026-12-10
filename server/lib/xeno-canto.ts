@@ -1,5 +1,5 @@
 import { CACHE_TTL, cacheGet, cacheKey, cacheSet } from './cache';
-import { USER_AGENT } from './user-agent';
+import { upstreamSignal } from './upstream';
 
 const XC_BASE = 'https://xeno-canto.org/api/3';
 const CACHE_VERSION = 7;
@@ -151,6 +151,7 @@ export async function fetchXenoCantoRecordings(
 	scientificName: string,
 	apiKey: string,
 	origin: string,
+	ua: string,
 	abortSignal?: AbortSignal,
 ): Promise<{
 	recordings: NormalizedRecording[];
@@ -184,8 +185,8 @@ export async function fetchXenoCantoRecordings(
 
 	try {
 		const res = await fetch(url, {
-			signal: abortSignal,
-			headers: { 'User-Agent': USER_AGENT },
+			signal: upstreamSignal(abortSignal),
+			headers: { 'User-Agent': ua },
 		});
 
 		if (!res.ok) {

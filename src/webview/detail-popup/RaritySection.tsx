@@ -1,21 +1,20 @@
 import { Card } from 'even-toolkit/web';
 import type { BirdDetail } from '../../net/detail-types';
-import { RARITY_DOT_BORDERS, formatRarityLabel, pluralize } from './shared';
+import { RarityBadge } from '../RarityBadge';
+import { pluralize } from './shared';
 
 export function RaritySection({ detail }: { detail: BirdDetail }) {
 	if (!detail.rarity) return null;
 	const r = detail.rarity;
 
 	return (
-		<Card
-			padding='none'
-			className={`birdie-surface-card ${RARITY_DOT_BORDERS[r.tier]}`}
-		>
-			<div className={`birdie-card-body flex items-center gap-3`}>
+		<Card padding='none' className='birdie-surface-card'>
+			<div className='birdie-card-body'>
+				<div className='mb-2 flex items-center justify-between gap-3'>
+					<p className='birdie-section-kicker'>Rarity</p>
+					<RarityBadge tier={r.tier} size='md' />
+				</div>
 				<div>
-					<p className='text-normal-title text-text capitalize font-semibold'>
-						{formatRarityLabel(r.tier)}
-					</p>
 					<p className='text-detail text-text-dim'>
 						Seen {r.localCount90d} {pluralize(r.localCount90d, 'time')} nearby
 						in the last 90 days

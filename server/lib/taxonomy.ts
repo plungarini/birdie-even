@@ -1,5 +1,6 @@
 import { parseCsv } from './csv';
 import { resolveWorkerLocale } from './locales';
+import { upstreamSignal } from './upstream';
 import type { TaxonomyInfo } from '../types';
 
 const CACHE_TTL_SECONDS = 60 * 60 * 24 * 7; // 1 week
@@ -45,6 +46,7 @@ async function fetchFromEbird(scientificName: string, token: string, locale: str
 	const url = `https://api.ebird.org/v2/ref/taxonomy/ebird?species=${encodeURIComponent(scientificName)}&version=2019&locale=${encodeURIComponent(resolvedLocale)}`;
 	const res = await fetch(url, {
 		headers: { 'X-eBirdApiToken': token },
+		signal: upstreamSignal(),
 	});
 	if (!res.ok) {
 		throw new Error(`ebird ${res.status}`);

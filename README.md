@@ -28,7 +28,7 @@ Birdie turns your G2 glasses into an ambient birdwatching companion. Whether you
 3. **Capture & analyze** – Audio is recorded in short overlapping chunks, converted to WAV, and sent to the BirdNET backend.
 4. **Detect** – When a bird is identified above your confidence threshold, its name, scientific name, confidence score, and image pop up on the HUD.
 5. **Review** – The phone UI updates live with a waveform, a blinking detection card, and a scrollable history of all species heard.
-6. **Stop / Exit** – Tap while listening and confirm *Yes, stop session* (the default choice is *No*, so a stray tap never ends a session). Tap, then long press opens the native menu (Start / Stop listening, Retry, Close). Double-tap exits the app cleanly.
+6. **Stop / Exit** – Tap while listening and confirm *Yes, stop session* (the default choice is *No*, so a stray tap never ends a session). Tap, then long press opens the native menu (Start / Stop listening, Retry; the OS adds its own Close row). Double-tap exits the app cleanly.
 
 ## Tech Stack
 
@@ -72,6 +72,16 @@ VITE_WORKER_URL=https://your-worker.your-subdomain.workers.dev
 For local development, Vite proxies `/analyze` to the Wrangler dev server on port `3001` automatically.
 
 The BirdNET Python server (in `birdnet-server/`) can be deployed separately — see `birdnet-server/deploy.ps1` for a Windows deployment helper.
+
+### Notifications
+
+Opt-in glasses reminders (Settings, Widget): a daily nudge at dawn or a set hour with the bird of the day and sunrise time, a weekend streak reminder, and a milestone note. The phone mirrors the choices into the widget request (`nf`); the Worker stores an opted-in phone in the `Recipients` Durable Object (choices, time zone, ~50 km cell, life totals; 60 unused days) keyed by the `X-EvenHub-Recipient-Id` header and answers the Even app's `POST /notifications` poll (`server/routes/notifications.ts`, pure logic in `server/lib/notify/due.ts`). The Even app only sends that header with the widget request if it does; verify on a Private build with the widget on the Dashboard, and that notifications are enabled in the Even app (Settings, General, Notifications, Glasses, Sources, Plugins). The first deploy runs the `v1` Durable Object migration in `wrangler.toml`.
+
+### Worker secrets
+
+Set locally in `.dev.vars` (see `.dev.vars.example`) and in production with `wrangler secret put`.
+
+- `BIRDIE_CONTACT` (optional): contact address added as `mailto:` to the `User-Agent` of upstream requests, as Wikimedia asks. When unset, the `User-Agent` has no contact part.
 
 ## Why Birdie exists
 

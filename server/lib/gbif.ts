@@ -1,4 +1,5 @@
 import { cacheGet, cacheKey, cacheSet, CACHE_TTL } from './cache';
+import { upstreamSignal } from './upstream';
 
 interface GbifSpeciesMatchResult {
 	speciesKey: number;
@@ -17,7 +18,7 @@ export async function searchGbifTaxonKey(
 
 	const url = `https://api.gbif.org/v1/species/match?name=${encodeURIComponent(scientificName)}&rank=SPECIES`;
 	try {
-		const res = await fetch(url, { signal: abortSignal });
+		const res = await fetch(url, { signal: upstreamSignal(abortSignal) });
 		if (!res.ok) {
 			if (res.status === 404) {
 				await cacheSet(key, null, CACHE_TTL.negative);

@@ -1,5 +1,6 @@
-import { Button, Card } from 'even-toolkit/web';
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { Button, Card, Toggle } from 'even-toolkit/web';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useSearchParams } from 'react-router';
 import appManifest from '../../app.json';
 import { config } from '../config';
 import { clearJournal, getJournalState, requestCurrentLocation, subscribeJournal } from '../journal';
@@ -12,12 +13,7 @@ import {
   subscribePreferences,
   updateBirdiePreferences,
 } from '../preferences';
-import { birdieStore } from '../store';
-import { LogsPanel } from './LogsView';
-
-function useStore() {
-  return useSyncExternalStore(birdieStore.subscribe, birdieStore.getState, birdieStore.getState);
-}
+import { NOTIFY_ANCHOR, NotifySection, SelectField, SwitchRow, WidgetSection } from '../widget/settings';
 
 function usePreferencesState() {
   return useSyncExternalStore(subscribePreferences, getPreferencesState, getPreferencesState);
@@ -81,15 +77,21 @@ function PreferenceSlider({
 }
 
 export function SettingsView() {
-  const state = useStore();
   const { values: preferences } = usePreferencesState();
   const journal = useJournal();
-  const diagnostics = state.diagnostics;
   const [journalStatus, setJournalStatus] = useState<string | null>(null);
   const [localeOptions, setLocaleOptions] = useState<string[]>(['en_us']);
   const [locationStatus, setLocationStatus] = useState<string | null>(null);
   const [latInput, setLatInput] = useState(preferences.locationLat?.toFixed(6) ?? '');
   const [lonInput, setLonInput] = useState(preferences.locationLon?.toFixed(6) ?? '');
+
+  // Deep link from the Home banner: /settings?section=location
+  const [searchParams] = useSearchParams();
+  const locationRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (searchParams.get('section') === 'location') locationRef.current?.scrollIntoView({ block: 'start' });
+    if (searchParams.get('section') === 'notifications') document.getElementById(NOTIFY_ANCHOR)?.scrollIntoView({ block: 'center' });
+  }, [searchParams]);
 
   useEffect(() => {
     setLatInput(preferences.locationLat?.toFixed(6) ?? '');
@@ -120,13 +122,6 @@ export function SettingsView() {
       cancelled = true;
     };
   }, []);
-
-  const lastCaptureLabel = diagnostics.lastCaptureStartedAt
-    ? new Date(diagnostics.lastCaptureStartedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-    : 'Never';
-  const lastPacketLabel = diagnostics.lastAudioPacketAt
-    ? new Date(diagnostics.lastAudioPacketAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-    : 'No packets';
 
   async function handleRequestLocation() {
     setLocationStatus('Requesting current location…');
@@ -173,23 +168,16 @@ export function SettingsView() {
           <p className="birdie-section-title">Audio capture</p>
           <Card padding="none" className="birdie-surface-card">
             <div className="birdie-card-body flex flex-col gap-4">
-              <label className="birdie-field">
-                <span className="birdie-setting-label">Microphone source</span>
-                <select
-                  value={preferences.microphoneSource}
-                  onChange={(event) =>
-                    updateBirdiePreferences({
-                      microphoneSource: event.currentTarget.value === 'phone' ? 'phone' : 'g2',
-                    })}
-                  className="birdie-input"
-                >
-                  <option value="g2">G2 glasses microphone</option>
-                  <option value="phone">Phone microphone</option>
-                </select>
-                <span className="birdie-setting-help">
-                  G2 uses the glasses mic through the Even bridge. Phone uses the phone's mic, also through the Even bridge.
-                </span>
-              </label>
+              <SelectField
+                label="Microphone source"
+                hint="G2 uses the glasses mic through the Even bridge. Phone uses the phone's mic, also through the Even bridge."
+                value={preferences.microphoneSource}
+                options={[
+                  { value: 'g2', label: 'G2 glasses microphone' },
+                  { value: 'phone', label: 'Phone microphone' },
+                ]}
+                onChange={(value) => updateBirdiePreferences({ microphoneSource: value === 'phone' ? 'phone' : 'g2' })}
+              />
               <PreferenceSlider
                 label="Inference Interval"
                 description="How often BirdNET analyzes audio. Lower values are more responsive but use more battery."
@@ -256,7 +244,7 @@ export function SettingsView() {
           </Card>
         </section>
 
-        <section className="flex flex-col gap-3">
+        <section ref={locationRef} className="flex flex-col gap-3">
           <p className="birdie-section-title">Location</p>
           <Card padding="none" className="birdie-surface-card">
             <div className="birdie-card-body flex flex-col gap-4">
@@ -271,7 +259,7 @@ export function SettingsView() {
                 </div>
               </div>
               <div className="flex flex-wrap gap-3">
-                <Button variant="default" onClick={handleRequestLocation} className="birdie-quiet-button">
+                <Button variant="default" onClick={handleRequestLocation} className="birdie-quiet-button flex-1">
                   Use current location
                 </Button>
                 <Button
@@ -280,7 +268,8 @@ export function SettingsView() {
                     clearBirdieLocation();
                     setLocationStatus('Cleared saved coordinates.');
                   }}
-                  className="birdie-quiet-button"
+                  className="birdie-quiet-button flex-1"
+                  data-variant="danger"
                 >
                   Clear location
                 </Button>
@@ -313,6 +302,18 @@ export function SettingsView() {
                   />
                 </label>
               </div>
+              {preferences.locationPromptDismissed ?
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <p className="text-detail text-text-dim">Home location reminder is hidden</p>
+                  <Button
+                    variant="default"
+                    onClick={() => updateBirdiePreferences({ locationPromptDismissed: false })}
+                    className="birdie-quiet-button"
+                  >
+                    Show again
+                  </Button>
+                </div>
+              : null}
               <p className="text-detail text-text-dim">
                 {locationStatus ?? 'Location is optional. Birdie will still analyze clips when coordinates are unset.'}
               </p>
@@ -324,63 +325,35 @@ export function SettingsView() {
           <p className="birdie-section-title">Bird name language</p>
           <Card padding="none" className="birdie-surface-card">
             <div className="birdie-card-body">
-              <label className="birdie-field">
-                <span className="birdie-setting-label">Language</span>
-                <select
-                  value={preferences.locale}
-                  onChange={(event) => updateBirdiePreferences({ locale: resolveSupportedLocale(event.currentTarget.value) })}
-                  className="birdie-input"
-                >
-                  {localeOptions.map((locale) => (
-                    <option key={locale} value={locale}>
-                      {getLocaleLabel(locale)} ({locale})
-                    </option>
-                  ))}
-                </select>
-                <span className="birdie-setting-help">
-                  Birdie localizes common names from eBird taxonomy. Scientific names always stay unchanged.
-                </span>
-              </label>
+              <SelectField
+                label="Language"
+                hint="Birdie localizes common names from eBird taxonomy. Scientific names always stay unchanged."
+                value={preferences.locale}
+                options={localeOptions.map((locale) => ({ value: locale, label: `${getLocaleLabel(locale)} (${locale})` }))}
+                onChange={(value) => updateBirdiePreferences({ locale: resolveSupportedLocale(value) })}
+              />
             </div>
           </Card>
         </section>
 
+        <WidgetSection />
+        <NotifySection />
         <section className="flex flex-col gap-3">
           <p className="birdie-section-title">Journal</p>
           <Card padding="none" className="birdie-surface-card">
             <div className="birdie-card-body flex flex-col gap-4">
-              <label className="flex cursor-pointer items-start justify-between gap-4">
-                <div className="min-w-0">
-                  <p className="birdie-setting-label">Keep empty sessions</p>
-                  <p className="birdie-setting-help">
-                    By default, sessions with no detections are discarded on Stop. Turn this on to save them anyway.
-                  </p>
-                </div>
-                <input
-                  type="checkbox"
-                  checked={preferences.keepEmptySessions}
-                  onChange={(event) =>
-                    updateBirdiePreferences({ keepEmptySessions: event.currentTarget.checked })
-                  }
-                  className="mt-1 h-5 w-5 cursor-pointer"
-                />
-              </label>
-              <label className="flex cursor-pointer items-start justify-between gap-4">
-                <div className="min-w-0">
-                  <p className="birdie-setting-label">Show city in sessions</p>
-                  <p className="birdie-setting-help">
-                    Resolve coordinates to a city name in session cards. Requires location to be set.
-                  </p>
-                </div>
-                <input
-                  type="checkbox"
-                  checked={preferences.sessionShowCity}
-                  onChange={(event) =>
-                    updateBirdiePreferences({ sessionShowCity: event.currentTarget.checked })
-                  }
-                  className="mt-1 h-5 w-5 cursor-pointer"
-                />
-              </label>
+              <SwitchRow
+                label="Keep empty sessions"
+                hint="By default, sessions with no detections are discarded on Stop. Turn this on to save them anyway."
+                checked={preferences.keepEmptySessions}
+                onChange={(on) => updateBirdiePreferences({ keepEmptySessions: on })}
+              />
+              <SwitchRow
+                label="Show city in sessions"
+                hint="Resolve coordinates to a city name in session cards. Requires location to be set."
+                checked={preferences.sessionShowCity}
+                onChange={(on) => updateBirdiePreferences({ sessionShowCity: on })}
+              />
               <div className="grid grid-cols-2 gap-3">
                 <div className="birdie-setting-mini">
                   <p className="text-detail uppercase tracking-[0.18em] text-text-dim">Sessions saved</p>
@@ -401,7 +374,8 @@ export function SettingsView() {
                     if (!ok) return;
                     void clearJournal().then(() => setJournalStatus('Journal cleared.'));
                   }}
-                  className="birdie-quiet-button"
+                  className="birdie-quiet-button w-full"
+                  data-variant="danger"
                 >
                   Clear journal
                 </Button>
@@ -413,46 +387,36 @@ export function SettingsView() {
           </Card>
         </section>
 
-        {import.meta.env.DEV && (<section className="flex flex-col gap-3">
-          <p className="birdie-section-title">Diagnostics</p>
+        <section className="flex flex-col gap-3">
+          <p className="birdie-section-title">Troubleshooting</p>
           <Card padding="none" className="birdie-surface-card">
-            <div className="birdie-card-body grid gap-4 sm:grid-cols-2">
-              <div>
-                <p className="text-detail uppercase tracking-[0.18em] text-text-dim">Last error</p>
-                <p className="mt-2 text-normal-body text-text">
-                  {state.lastError ?? 'No recent BirdNET or network errors.'}
-                </p>
-              </div>
-              <div>
-                <p className="text-detail uppercase tracking-[0.18em] text-text-dim">Analyze status</p>
-                <p className="mt-2 text-normal-body text-text">
-                  {diagnostics.lastAnalyzeStatus ?? 'Waiting for first capture.'}
-                </p>
-              </div>
-              <div>
-                <p className="text-detail uppercase tracking-[0.18em] text-text-dim">Capture started</p>
-                <p className="mt-2 text-normal-body text-text">{lastCaptureLabel}</p>
-              </div>
-              <div>
-                <p className="text-detail uppercase tracking-[0.18em] text-text-dim">Last audio packet</p>
-                <p className="mt-2 text-normal-body text-text">{lastPacketLabel}</p>
-              </div>
-              <div>
-                <p className="text-detail uppercase tracking-[0.18em] text-text-dim">Last flush size</p>
-                <p className="mt-2 text-normal-body text-text">
-                  {diagnostics.lastFlushBytes !== null ? `${diagnostics.lastFlushBytes} B` : 'No flush yet'}
-                </p>
-              </div>
-              <div>
-                <p className="text-detail uppercase tracking-[0.18em] text-text-dim">Capture issue</p>
-                <p className="mt-2 text-normal-body text-text">
-                  {diagnostics.lastCaptureError ?? 'No microphone errors recorded.'}
-                </p>
+            <div className="birdie-card-body">
+              <div className="flex items-center justify-between gap-4">
+                <div className="min-w-0">
+                  <p className="birdie-setting-label">Debug tab</p>
+                  <p className="birdie-setting-help">Adds a Debug tab with logs.</p>
+                </div>
+                <Toggle
+                  checked={preferences.debugMode}
+                  onChange={(on: boolean) => updateBirdiePreferences({ debugMode: on })}
+                />
               </div>
             </div>
           </Card>
-          <LogsPanel />
-        </section>)}
+        </section>
+
+        <section className="flex flex-col gap-1.5">
+          <p className="birdie-section-title">Data &amp; credits</p>
+          <ul className="m-0 list-none p-0 text-detail leading-relaxed text-text/75">
+            <li>Bird identification: BirdNET (K. Lisa Yang Center for Conservation Bioacoustics and Chemnitz University of Technology), CC BY-NC-SA 4.0</li>
+            <li>Weather: Open-Meteo, CC BY 4.0</li>
+            <li>Observations and photos, also in the Dashboard widget: iNaturalist; each photo keeps its author's licence</li>
+            <li>Recordings: Xeno-canto and its recordists, Creative Commons licences</li>
+            <li>Descriptions: Wikipedia, CC BY-SA 4.0</li>
+            <li>Species keys: GBIF. Bird names: eBird, Cornell Lab of Ornithology</li>
+            <li>Place names: © OpenStreetMap contributors, via Photon</li>
+          </ul>
+        </section>
 
         <p className="text-detail text-text-dim text-center pb-2">
           Birdie v{appManifest.version}

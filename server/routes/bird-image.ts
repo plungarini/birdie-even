@@ -1,7 +1,7 @@
 import type { Hono } from 'hono';
 import { buildBirdImageUrl } from '../lib/bird-image';
 import { corsHeaders } from '../lib/cors';
-import { USER_AGENT } from '../lib/user-agent';
+import { userAgent } from '../lib/user-agent';
 import type { Env } from '../types';
 
 const ONE_DAY = 86_400;
@@ -15,7 +15,7 @@ export function registerBirdImageRoute(app: Hono<{ Bindings: Env }>): void {
 		if (!/^[\p{L} .-]{1,80}$/u.test(name)) return c.text('Invalid name', 400, cors);
 
 		const upstream = await fetch(buildBirdImageUrl(name), {
-			headers: { 'User-Agent': USER_AGENT },
+			headers: { 'User-Agent': userAgent(c.env.BIRDIE_CONTACT) },
 		});
 		const contentType = upstream.headers.get('content-type') ?? '';
 		if (!upstream.ok || !contentType.startsWith('image/')) {

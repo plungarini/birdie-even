@@ -1,0 +1,96 @@
+/* Flowing backgrounds: small pre-rendered rasters of blurred ribbons, one per card (see
+   src/assets/banners/render.mjs). All text is white; every raster is dark enough for 4.5:1 at 70%
+   text opacity. One padding for every banner. */
+.banner-flow {
+	position: relative;
+	isolation: isolate;
+	display: flex;
+	height: 100%;
+	flex-direction: column;
+	padding: 1rem;
+	color: #fff;
+	background-color: var(--bn-base);
+	/* Grain on top of the scene raster (src/assets/banners/grain.png, tiled). */
+	background-image: url('../../assets/banners/grain.png'), var(--bn-scene, none);
+	background-repeat: repeat, no-repeat;
+	background-position: 0 0, center;
+	background-size: 160px, cover;
+	--bn-base: #0e4a54;
+	--bn-pane: rgba(4, 20, 28, 0.22);
+	--bn-edge: rgba(255, 255, 255, 0.34);
+}
+
+.banner-flow::before {
+	content: '';
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+	border-radius: 6px;
+}
+
+.banner-flow--location {
+	--bn-scene: url('../../assets/banners/flow-location.webp');
+}
+
+.banner-flow--notify {
+	--bn-scene: url('../../assets/banners/flow-notify.webp');
+	--bn-base: #0c3552;
+}
+
+.banner-flow--recent {
+	--bn-scene: url('../../assets/banners/flow-recent.webp');
+}
+
+.banner-flow--botd {
+	--bn-scene: url('../../assets/banners/flow-botd.webp');
+}
+
+.banner-flow--support {
+	--bn-scene: url('../../assets/banners/flow-support.webp');
+	--bn-base: #3a2110;
+}
+
+.banner-flow--apps {
+	--bn-scene: url('../../assets/banners/flow-apps.webp');
+	--bn-base: #1f1c55;
+}
+
+.banner-flow--dawn {
+	--bn-scene: url('../../assets/banners/flow-dawn.webp');
+	--bn-base: #3d2a3a;
+}
+
+.banner-flow--milestone {
+	--bn-scene: url('../../assets/banners/flow-milestone.webp');
+	--bn-base: #0e3d25;
+}
+
+.banner-flow--sunny {
+	--bn-scene: url('../../assets/banners/weather-sunny.webp');
+}
+
+.banner-flow--night {
+	--bn-scene: url('../../assets/banners/weather-night.webp');
+}
+
+.banner-flow--cloudy {
+	--bn-scene: url('../../assets/banners/weather-cloudy.webp');
+}
+
+.banner-flow--rain {
+	--bn-scene: url('../../assets/banners/weather-rain.webp');
+}
+
+.banner-flow--snow {
+	--bn-scene: url('../../assets/banners/weather-snow.webp');
+}
+
+.banner-flow--fog {
+	--bn-scene: url('../../assets/banners/weather-fog.webp');
+}
+
+.banner-flow--storm {
+	--bn-scene: url('../../assets/banners/weather-storm.webp');
+}
+

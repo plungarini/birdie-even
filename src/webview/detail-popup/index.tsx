@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { fetchBirdDetail } from '../../net/bird-detail';
+import { loadBirdDetail, peekBirdDetail } from '../../net/detail-cache';
 import type {
 	BirdDetail,
 	BirdDetailRequest,
@@ -10,7 +10,7 @@ import { copyTextWithExecCommand } from '../utils';
 import { ConservationSection } from './ConservationSection';
 import { DescriptionSection } from './DescriptionSection';
 import { GallerySection } from './GallerySection';
-import { HeroSection } from './HeroSection';
+import { HeroHeader, HeroSection } from './HeroSection';
 import { LoadingSkeleton } from './LoadingSkeleton';
 import { MapSection } from './MapSection';
 import { RaritySection } from './RaritySection';
@@ -27,6 +27,7 @@ export interface BirdDetailPopupProps {
 	fallback?: {
 		commonName?: string | null;
 		imageUrl?: string | null;
+		imageCredit?: string | null;
 	};
 	onClose: () => void;
 }
@@ -51,7 +52,24 @@ function mergeFallback(
 	};
 }
 
-const ANIM_MS = 420;
+const ANIM_MS = 260;
+
+function buildRequest(
+	scientificName: string,
+	userLocale?: string,
+	userLat?: number,
+	userLng?: number,
+): BirdDetailRequest {
+	const prefs = getBirdiePreferences();
+	const lat = userLat ?? prefs.locationLat ?? undefined;
+	const lng = userLng ?? prefs.locationLon ?? undefined;
+	const request: BirdDetailRequest = { scientificName, locale: userLocale ?? prefs.locale };
+	if (lat !== undefined && lng !== undefined) {
+		request.lat = lat;
+		request.lng = lng;
+	}
+	return request;
+}
 
 export function BirdDetailPopup({
 	scientificName,
@@ -63,9 +81,12 @@ export function BirdDetailPopup({
 	fallback,
 	onClose,
 }: BirdDetailPopupProps) {
-	const [detail, setDetail] = useState<BirdDetail | null>(null);
-	const [loading, setLoading] = useState(true);
+	const [detail, setDetail] = useState<BirdDetail | null>(() =>
+		peekBirdDetail(buildRequest(scientificName, userLocale, userLat, userLng)),
+	);
+	const [loading, setLoading] = useState(() => detail === null);
 	const [error, setError] = useState<string | null>(null);
+	const [attempt, setAttempt] = useState(0);
 	const [visible, setVisible] = useState(false);
 	const [closing, setClosing] = useState(false);
 	const [copied, setCopied] = useState(false);
@@ -99,40 +120,39 @@ export function BirdDetailPopup({
 	useEffect(() => {
 		const abort = new AbortController();
 		abortRef.current = abort;
-		setLoading(true);
 		setError(null);
 
-		const locale = userLocale ?? getBirdiePreferences().locale;
-		const lat = userLat ?? getBirdiePreferences().locationLat ?? undefined;
-		const lng = userLng ?? getBirdiePreferences().locationLon ?? undefined;
+		const request = buildRequest(scientificName, userLocale, userLat, userLng);
+		const cached = peekBirdDetail(request);
+		setDetail(cached);
+		setLoading(cached === null);
 
-		const request: BirdDetailRequest = { scientificName, locale };
-		if (lat !== undefined && lng !== undefined) {
-			request.lat = lat;
-			request.lng = lng;
-		}
-
-		fetchBirdDetail(request, abort.signal)
-			.then((data) => {
-				if (!abort.signal.aborted) {
-					setDetail(data);
-					setLoading(false);
-				}
+		loadBirdDetail(request, abort.signal, (fresh) => setDetail(fresh))
+			.then(({ detail: data }) => {
+				if (abort.signal.aborted) return;
+				setDetail(data);
+				setLoading(false);
 			})
 			.catch((err) => {
-				if (!abort.signal.aborted) {
-					setError(
-						err instanceof Error ? err.message : 'Failed to load details',
-					);
-					setLoading(false);
-				}
+				if (abort.signal.aborted) return;
+				console.warn('[birdie] bird detail failed', err);
+				setError(describeError(err));
+				setLoading(false);
 			});
 
 		return () => {
 			abort.abort();
 			abortRef.current = null;
 		};
-	}, [scientificName, userLocale, userLat, userLng]);
+	}, [scientificName, userLocale, userLat, userLng, attempt]);
+
+	// A failed popup tries again by itself when the network comes back.
+	useEffect(() => {
+		if (!error) return undefined;
+		const retry = () => setAttempt((n) => n + 1);
+		window.addEventListener('online', retry);
+		return () => window.removeEventListener('online', retry);
+	}, [error]);
 
 	// Preload full-res gallery images during browser idle time
 	// so the lightbox opens instantly on slow connections.
@@ -160,18 +180,18 @@ export function BirdDetailPopup({
 	return (
 		<div className='fixed inset-0 z-50 flex items-end justify-center'>
 			<div
-				className={`absolute inset-0 bg-black/30 backdrop-blur-sm transition-opacity duration-[420ms] ease-in-out ${isOpen ? 'opacity-100' : 'opacity-0'}`}
+				className={`absolute inset-0 bg-black/40 transition-opacity duration-[260ms] ease-out ${isOpen ? 'opacity-100' : 'opacity-0'}`}
 				onClick={handleClose}
 			/>
 			<div
-				className={`relative z-10 max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white shadow-2xl transition-transform duration-[420ms] ease-in-out ${isOpen ? 'translate-y-0' : 'translate-y-full'}`}
+				className={`relative z-10 max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-t-[12px] bg-bg transition-transform duration-[260ms] ease-out will-change-transform ${isOpen ? 'translate-y-0' : 'translate-y-full'}`}
 			>
-				<div className='sticky top-0 z-50 flex items-center justify-between border-b border-border/20 bg-white/75 px-4 py-3 backdrop-blur-sm'>
+				<div className='sticky top-0 z-50 flex items-center justify-between border-b border-border bg-surface px-4 py-3'>
 					{birdUrl ? (
 						<button
 							type='button'
 							onClick={handleCopyUrl}
-							className={`birdie-copy-icon-button inline-flex h-8 w-auto min-w-0 items-center gap-1.5 rounded-full px-2.5 text-detail font-medium ${copied ? 'birdie-copy-icon-button--copied' : ''}`}
+							className={`birdie-copy-icon-button inline-flex h-9 w-auto min-w-0 items-center gap-1.5 px-2.5 text-detail font-medium ${copied ? 'birdie-copy-icon-button--copied' : ''}`}
 							aria-label={copied ? 'eBird link copied' : 'Copy eBird link'}
 							title={copied ? 'eBird link copied' : 'Copy eBird link'}
 						>
@@ -185,23 +205,36 @@ export function BirdDetailPopup({
 							</span>
 						</button>
 					) : (
-						<span className='h-8 w-8' aria-hidden />
+						<span className='h-9 w-9' aria-hidden />
 					)}
 					<button
 						type='button'
 						onClick={handleClose}
-						className='birdie-quiet-button flex h-8 w-8 items-center justify-center rounded-full p-0 text-sm'
+						className='birdie-quiet-button flex h-9 w-9 items-center justify-center p-0 text-sm'
 						aria-label='Close'
 					>
 						✕
 					</button>
 				</div>
 
-				{loading && <LoadingSkeleton />}
+				{loading && (
+					<div className='flex flex-col gap-3 p-4'>
+						<HeroHeader
+							name={fallback?.commonName ?? null}
+							scientificName={scientificName}
+							imageUrl={fallback?.imageUrl ?? null}
+							fallbackImageUrl={fallback?.imageUrl ?? null}
+							fallbackCredit={fallback?.imageCredit}
+						/>
+						<LoadingSkeleton />
+					</div>
+				)}
 
 				{!loading && detail && (
 					<DetailContent
 						detail={mergeFallback(detail, fallback)}
+						fallbackImageUrl={fallback?.imageUrl ?? null}
+						fallbackCredit={fallback?.imageCredit}
 						personalStats={personalStats}
 					/>
 				)}
@@ -211,7 +244,9 @@ export function BirdDetailPopup({
 						scientificName={scientificName}
 						commonName={fallback?.commonName ?? null}
 						imageUrl={fallback?.imageUrl ?? null}
+						imageCredit={fallback?.imageCredit}
 						error={error}
+						onRetry={() => setAttempt((n) => n + 1)}
 					/>
 				)}
 			</div>
@@ -219,16 +254,30 @@ export function BirdDetailPopup({
 	);
 }
 
+function describeError(err: unknown): string {
+	if (navigator.onLine === false) return "You're offline.";
+	if (err instanceof Error && err.message.includes('429')) return 'Too many requests. Try again in a minute.';
+	return "Birdie's server did not answer.";
+}
+
 function DetailContent({
 	detail,
 	personalStats,
+	fallbackImageUrl,
+	fallbackCredit,
 }: {
 	detail: BirdDetail;
+	fallbackImageUrl: string | null;
+	fallbackCredit?: string | null;
 	personalStats?: PersonalStats | null;
 }) {
 	return (
-		<div className='flex flex-col gap-4 p-4'>
-			<HeroSection detail={detail} />
+		<div className='flex flex-col gap-3 p-4'>
+			<HeroSection
+				detail={detail}
+				fallbackImageUrl={fallbackImageUrl}
+				fallbackCredit={fallbackCredit}
+			/>
 			<DescriptionSection detail={detail} />
 			<SoundsSection detail={detail} />
 			<GallerySection detail={detail} />
@@ -244,42 +293,27 @@ function FallbackContent({
 	scientificName,
 	commonName,
 	imageUrl,
+	imageCredit,
 	error,
+	onRetry,
 }: {
+	imageCredit?: string | null;
+	onRetry: () => void;
 	scientificName: string;
 	commonName: string | null;
 	imageUrl: string | null;
 	error: string | null;
 }) {
 	return (
-		<div className='flex flex-col gap-4 p-4'>
-			<div className='flex flex-col gap-3'>
-				{imageUrl && (
-					<div className='absolute top-14 left-0 right-0 z-0 overflow-hidden'>
-						<img
-							src={imageUrl}
-							alt={commonName ?? scientificName}
-							className='relative z-10 h-70 w-full object-cover'
-							onError={(e) => {
-								(e.currentTarget as HTMLImageElement).style.display = 'none';
-							}}
-						/>
-						<div className='pointer-events-none absolute inset-0 z-20 bg-linear-to-t from-white from-5% to-transparent via-transparent' />
-					</div>
-				)}
-				<div className={`relative z-30 ${imageUrl ? 'pt-48' : ''}`}>
-					<h2 className='text-xl font-semibold text-text leading-tight'>
-						{commonName ?? scientificName}
-					</h2>
-					{commonName && (
-						<p className='text-detail italic text-text-dim mt-0.5'>
-							{scientificName}
-						</p>
-					)}
-				</div>
-			</div>
+		<div className='flex flex-col gap-3 p-4'>
+			<HeroHeader
+				name={commonName}
+				scientificName={scientificName}
+				imageUrl={imageUrl}
+				imageCredit={imageCredit}
+			/>
 
-			<div className='rounded-2xl border border-dashed border-border bg-white px-4 py-5 text-center'>
+			<div className='rounded-[6px] bg-surface px-4 py-5 text-center'>
 				<p className='text-normal-body text-text'>
 					We couldn't load extra details for this species.
 				</p>
@@ -287,6 +321,13 @@ function FallbackContent({
 					{error ??
 						'No matching record was found in the public catalogs. Try again later.'}
 				</p>
+				<button
+					type='button'
+					onClick={onRetry}
+					className='birdie-quiet-button mt-3 min-h-11 px-4 text-detail font-medium'
+				>
+					Try again
+				</button>
 			</div>
 		</div>
 	);

@@ -12,7 +12,7 @@ export function DescriptionSection({ detail }: { detail: BirdDetail }) {
 		return (
 			<Card padding='none' className='birdie-surface-card'>
 				<div className='birdie-card-body'>
-					<p className='birdie-section-kicker mb-1'>About</p>
+					<p className='birdie-section-kicker mb-2'>About</p>
 					<p className='text-detail text-text-dim'>
 						No description available from Wikipedia for this species.
 					</p>
@@ -23,21 +23,22 @@ export function DescriptionSection({ detail }: { detail: BirdDetail }) {
 
 	return (
 		<Card padding='none' className='birdie-surface-card'>
-			<div className='birdie-card-body flex flex-col gap-2'>
-				<div>
+			<div className='birdie-card-body'>
+				<p className='birdie-section-kicker mb-2'>About</p>
+				<div className='flex flex-col gap-2'>
 					{bodyText
 						.split('\n')
 						.filter(Boolean)
 						.map((para, i) => (
 							<p
 								key={i}
-								className='text-normal-body text-text mb-2 leading-relaxed'
+								className='text-normal-body text-text leading-relaxed'
 							>
 								{para}
 							</p>
 						))}
 					{descriptionIsFallback && longText && (
-						<p className='text-detail text-text-dim mt-1'>
+						<p className='text-detail text-text-dim'>
 							(Description from iNaturalist)
 						</p>
 					)}

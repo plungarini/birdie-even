@@ -2,8 +2,26 @@ import type { EvenAppBridge } from '@evenrealities/even_hub_sdk';
 
 let bridge: EvenAppBridge | null = null;
 
+let markBridgeReady: () => void = () => {};
+const bridgeReady = new Promise<void>((resolve) => {
+	markBridgeReady = resolve;
+});
+
 export function setJournalBridge(next: EvenAppBridge): void {
 	bridge = next;
+	markBridgeReady();
+}
+
+// True once the bridge exists; false when it has not appeared after `timeoutMs` (plain browser).
+export function whenJournalBridge(timeoutMs: number): Promise<boolean> {
+	if (bridge) return Promise.resolve(true);
+	return new Promise((resolve) => {
+		const timer = setTimeout(() => resolve(false), timeoutMs);
+		void bridgeReady.then(() => {
+			clearTimeout(timer);
+			resolve(true);
+		});
+	});
 }
 
 export function getJournalBridge(): EvenAppBridge | null {

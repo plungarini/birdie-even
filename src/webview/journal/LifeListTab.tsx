@@ -1,12 +1,17 @@
 import { allIcons } from 'even-toolkit/web';
 import type { JSX, SVGProps } from 'react';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { getJournalIndex, isNewToday, orderedLifeList } from '../../journal';
 import type { TaxonomyInfo } from '../../net/types';
 import type { PersonalStats } from '../../net/detail-types';
-import { DetectionCard, type DetectionCardData } from '../DetectionCard';
+import { BirdList, BirdRow, type BirdRowData } from '../BirdRow';
 import { BirdDetailPopup } from '../detail-popup';
-import { buildBirdDetailsUrl, copyTextWithExecCommand, displayCommonName } from '../utils';
+import {
+	buildBirdDetailsUrl,
+	copyTextWithExecCommand,
+	displayCommonName,
+	formatShortRelative,
+} from '../utils';
 
 type SvgIcon = (props: SVGProps<SVGSVGElement>) => JSX.Element;
 const SearchIcon = allIcons['guide-search'] as unknown as SvgIcon;
@@ -60,27 +65,48 @@ export function LifeListTab({ onToast }: { onToast: (msg: string) => void }) {
 		birdUrl: string | null;
 		fallback: { commonName: string | null; imageUrl: string | null };
 	} | null>(null);
-	const entries = orderedLifeList(getJournalIndex());
+	const index = getJournalIndex();
+	const entries = useMemo(() => orderedLifeList(index), [index]);
 	const tokens = useMemo(() => normalizeQuery(query), [query]);
-	const filteredEntries = useMemo(
-		() => entries.filter((entry) => entryMatchesQuery(entry, tokens)),
+	// Kept stable between renders so the memoised rows can skip.
+	const rows = useMemo(
+		() =>
+			entries
+				.filter((entry) => entryMatchesQuery(entry, tokens))
+				.map((entry) => ({
+					entry,
+					bird: {
+						scientific_name: entry.scientific_name,
+						common_name: entry.common_name,
+						localized_common_name: entry.localized_common_name,
+						image_url: entry.image_url,
+						taxonomy: entry.taxonomy,
+						bestConfidence: entry.bestConfidence,
+						count: entry.detectionCount,
+						lastDetectedAt: entry.lastDetectedAt,
+						rarity: entry.rarity ?? null,
+					} satisfies BirdRowData,
+				})),
 		[entries, tokens],
 	);
 
-	function handleCopy(detection: DetectionCardData) {
-		const url = buildBirdDetailsUrl(detection);
-		if (!url) {
-			onToast('Bird details URL unavailable');
-			return;
-		}
-		const ok = copyTextWithExecCommand(url);
-		onToast(ok ? 'Copied bird details URL' : 'Copy failed');
-	}
+	const handleCopy = useCallback(
+		(bird: BirdRowData) => {
+			const url = buildBirdDetailsUrl(bird);
+			if (!url) {
+				onToast('Bird details URL unavailable');
+				return;
+			}
+			const ok = copyTextWithExecCommand(url);
+			onToast(ok ? 'Copied bird details URL' : 'Copy failed');
+		},
+		[onToast],
+	);
 
-	function handleTapDetection(detection: DetectionCardData) {
-		const entry = entries.find((e) => e.scientific_name === detection.scientific_name);
+	const handleTapDetection = useCallback((bird: BirdRowData) => {
+		const entry = getJournalIndex().lifeList[bird.scientific_name];
 		setPopupSpecies({
-			scientificName: detection.scientific_name,
+			scientificName: bird.scientific_name,
 			personalStats: entry
 				? {
 						firstIdentifiedAt: entry.firstIdentifiedAt,
@@ -88,17 +114,17 @@ export function LifeListTab({ onToast }: { onToast: (msg: string) => void }) {
 						detectionCount: entry.detectionCount,
 					}
 				: { firstIdentifiedAt: 0, lastDetectedAt: 0, detectionCount: 0 },
-			birdUrl: buildBirdDetailsUrl(detection),
+			birdUrl: buildBirdDetailsUrl(bird),
 			fallback: {
-				commonName: displayCommonName(detection),
-				imageUrl: detection.image_url || null,
+				commonName: displayCommonName(bird),
+				imageUrl: bird.image_url || null,
 			},
 		});
-	}
+	}, []);
 
 	if (entries.length === 0) {
 		return (
-			<div className='rounded-[18px] border border-dashed border-border bg-white px-4 py-6'>
+			<div className='rounded-[6px] bg-surface px-4 py-6'>
 				<p className='text-normal-title text-text'>Your life list is empty</p>
 				<p className='mt-1 text-normal-body text-text-dim'>
 					Birds you identify will appear here, deduped across all sessions, with
@@ -135,31 +161,23 @@ export function LifeListTab({ onToast }: { onToast: (msg: string) => void }) {
 					</div>
 				</label>
 				<p className='text-detail text-text-dim'>
-					{filteredEntries.length} species in your life list
+					{rows.length} species in your life list
 				</p>
-				{filteredEntries.map((entry) => {
-					const card: DetectionCardData = {
-						scientific_name: entry.scientific_name,
-						common_name: entry.common_name,
-						localized_common_name: entry.localized_common_name,
-						image_url: entry.image_url,
-						taxonomy: entry.taxonomy,
-						bestConfidence: entry.bestConfidence,
-						count: entry.detectionCount,
-						lastDetectedAt: entry.lastDetectedAt,
-						rarity: entry.rarity ?? null,
-					};
-					return (
-						<DetectionCard
-							key={entry.scientific_name}
-							detection={card}
-							isNewToday={isNewToday(entry.firstIdentifiedAt)}
-							isLifeList={true}
-							onCopyUrl={handleCopy}
-							onTap={handleTapDetection}
-						/>
-					);
-				})}
+				{rows.length > 0 && (
+					<BirdList className='birdie-surface-card overflow-hidden'>
+						{rows.map(({ entry, bird }) => (
+							<BirdRow
+								key={entry.scientific_name}
+								bird={bird}
+								timeLabel={formatShortRelative(entry.lastDetectedAt)}
+								isNew={isNewToday(entry.firstIdentifiedAt)}
+								isBotd={entry.botdAt != null}
+								onCopyUrl={handleCopy}
+								onTap={handleTapDetection}
+							/>
+						))}
+					</BirdList>
+				)}
 			</div>
 
 			{popupSpecies && (

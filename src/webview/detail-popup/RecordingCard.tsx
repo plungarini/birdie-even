@@ -1,5 +1,6 @@
 import { Pause, Play } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { recordingAudioUrl } from '../../net/audio-url';
 import type { BirdDetail } from '../../net/detail-types';
 
 type Recording = BirdDetail['recordings'][number];
@@ -35,7 +36,45 @@ export function RecordingCard({
 	const [currentTime, setCurrentTime] = useState(0);
 	const [duration, setDuration] = useState(r.lengthSeconds ?? 0);
 
+	const [failed, setFailed] = useState(false);
+
 	const progress = duration > 0 ? (currentTime / duration) * 100 : 0;
+	const src = recordingAudioUrl(r.id);
+
+	const fail = (reason: string) => {
+		const audio = audioRef.current;
+		console.warn(
+			`[birdie] recording ${r.id} could not play: ${reason}`,
+			{
+				src,
+				mediaError: audio?.error?.code ?? null,
+				mediaMessage: audio?.error?.message ?? null,
+				networkState: audio?.networkState ?? null,
+			},
+		);
+		audio?.pause();
+		setIsPlaying(false);
+		setFailed(true);
+		if (playingId === r.id) onPlayingChange(null);
+	};
+
+	const play = (audio: HTMLAudioElement) => {
+		setFailed(false);
+		// A failed element keeps its error until reloaded, so a retry needs load().
+		if (audio.error) audio.load();
+		audio.play().catch((err: unknown) => {
+			const name = err instanceof Error ? err.name : '';
+			// Interrupted by pause() (another recording took over): not a failure.
+			if (name === 'AbortError') return;
+			// Auto-advance can be refused without a tap; the next tap works.
+			if (name === 'NotAllowedError') {
+				console.warn(`[birdie] recording ${r.id} needs a tap to play`);
+				onPlayingChange(null);
+				return;
+			}
+			fail(err instanceof Error ? `${err.name}: ${err.message}` : String(err));
+		});
+	};
 
 	useEffect(() => {
 		const audio = audioRef.current;
@@ -44,7 +83,7 @@ export function RecordingCard({
 		if (prevPlayingIdRef.current !== playingId) {
 			prevPlayingIdRef.current = playingId;
 			if (playingId === r.id && audio.paused) {
-				audio.play().catch(() => {});
+				play(audio);
 			}
 		}
 
@@ -61,9 +100,7 @@ export function RecordingCard({
 			onPlayingChange(null);
 		} else {
 			onPlayingChange(r.id);
-			audio.play().catch(() => {
-				onPlayingChange(null);
-			});
+			play(audio);
 		}
 	};
 
@@ -100,7 +137,7 @@ export function RecordingCard({
 					type='button'
 					onClick={toggle}
 					aria-label={isPlaying ? 'Pause' : 'Play'}
-					className='flex shrink-0 items-center justify-center rounded-full bg-primary p-1.5 text-on-primary transition-transform hover:scale-105 active:scale-95'
+					className='flex shrink-0 items-center justify-center rounded-full bg-accent p-1.5 text-text-highlight transition-transform hover:scale-105 active:scale-95'
 				>
 					{isPlaying ?
 						<Pause size={14} />
@@ -111,15 +148,15 @@ export function RecordingCard({
 					className='relative flex h-4 flex-1 cursor-pointer items-center'
 					onClick={seek}
 				>
-					<div className='h-1.5 w-full overflow-hidden rounded-full bg-border/10'>
+					<div className='h-1.5 w-full overflow-hidden rounded-full bg-surface-lighter'>
 						<div
-							className='h-full rounded-full bg-blue-500 transition-all'
+							className='h-full rounded-full bg-accent'
 							style={{ width: `${progress}%` }}
 						/>
 					</div>
 					{(isPlaying || progress > 0) && (
 						<div
-							className='absolute top-1/2 size-3 -translate-y-1/2 rounded-full border-2 border-white bg-blue-500 shadow-md'
+							className='absolute top-1/2 size-3 -translate-y-1/2 rounded-full bg-accent'
 							style={{ left: `calc(${progress}% - 6px)` }}
 						/>
 					)}
@@ -130,11 +167,18 @@ export function RecordingCard({
 				</span>
 			</div>
 
+			{failed && (
+				<p role='status' className='mt-1 text-xs text-text-dim'>
+					Couldn't play this recording. Tap play to retry.
+				</p>
+			)}
+
 			<audio
 				ref={audioRef}
-				src={r.audioUrl}
+				src={src}
 				preload='none'
 				className='hidden'
+				onError={() => fail('media element error')}
 				onPlay={() => setIsPlaying(true)}
 				onPause={() => setIsPlaying(false)}
 				onEnded={() => {

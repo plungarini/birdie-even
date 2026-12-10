@@ -71,7 +71,7 @@ const STATIC_LAYOUT: HudLayoutDescriptor = {
 			paddingLength: 15,
 			borderWidth: 1,
 			borderColor: 13,
-			borderRadius: 12,
+			borderRadius: 10,
 			isEventCapture: 0,
 			zOrderIndex: 2,
 		},
@@ -259,9 +259,17 @@ export class HudSession {
 	private imageDraining = false;
 	private imageTail: Promise<void> = Promise.resolve();
 
+	// While a forced rebuild is pending, queued ops are held back and sent afterwards.
+	private rebuildsPending = 0;
+	private rebuildTail: Promise<unknown> = Promise.resolve();
+	private renderCount = 0;
+
 	constructor(private readonly bridge: EvenAppBridge) {}
 
 	async render(next: HudRenderState): Promise<void> {
+		this.renderCount += 1;
+		// A forced rebuild must land first, so it can never draw over this page.
+		await this.rebuildTail;
 		// Flush queued ops before a full rebuild so we don't fight the new layout.
 		await Promise.all([this.textTail, this.imageTail]);
 
@@ -312,8 +320,54 @@ export class HudSession {
 		}
 	}
 
+	/**
+	 * Rebuild the active page even though its layout key is unchanged. Ops queued
+	 * before this call are superseded by `next`; ops queued while it runs are sent
+	 * afterwards. Resolves false only if the host rebuild failed.
+	 */
+	rebuild(next: HudRenderState): Promise<boolean> {
+		const renderCount = this.renderCount;
+		const staleText = [...this.textPending];
+		const staleImages = [...this.imagePending];
+		this.rebuildsPending += 1;
+
+		const run = this.rebuildTail.then(async () => {
+			try {
+				await Promise.all([this.textTail, this.imageTail]);
+				// A newer render() or another layout owns the screen: draw nothing.
+				if (renderCount !== this.renderCount) return true;
+				if (activeLayoutKey !== next.layout.key) return true;
+				const ok = await this.bridge.rebuildPageContainer(
+					new RebuildPageContainer(buildParams(next.layout, next.textContents)),
+				);
+				if (!ok) return false;
+				lastContents = { ...next.textContents };
+				// Identity check keeps anything re-queued since the call.
+				for (const [key, op] of staleText) {
+					if (this.textPending.get(key) === op) this.textPending.delete(key);
+				}
+				for (const [key, op] of staleImages) {
+					if (this.imagePending.get(key) === op) this.imagePending.delete(key);
+				}
+				return true;
+			} catch (err) {
+				console.error('[HudSession] rebuild failed', err);
+				return false;
+			} finally {
+				this.rebuildsPending -= 1;
+				this.kickTextDrain();
+				this.kickImageDrain();
+			}
+		});
+		this.rebuildTail = run;
+		return run;
+	}
+
 	upgradeText(containerName: string, content: string): void {
-		if (lastContents[containerName] === content) return;
+		// lastContents is only a safe dedupe when nothing is about to overwrite it.
+		const settled =
+			this.rebuildsPending === 0 && !this.textPending.has(containerName);
+		if (settled && lastContents[containerName] === content) return;
 		this.textPending.set(containerName, { containerName, content });
 		this.kickTextDrain();
 	}
@@ -345,7 +399,7 @@ export class HudSession {
 
 	private async drainText(): Promise<void> {
 		try {
-			while (this.textPending.size > 0) {
+			while (this.rebuildsPending === 0 && this.textPending.size > 0) {
 				const firstKey = this.textPending.keys().next().value as string;
 				const op = this.textPending.get(firstKey)!;
 				this.textPending.delete(firstKey);
@@ -364,7 +418,7 @@ export class HudSession {
 
 	private async drainImage(): Promise<void> {
 		try {
-			while (this.imagePending.size > 0) {
+			while (this.rebuildsPending === 0 && this.imagePending.size > 0) {
 				const firstKey = this.imagePending.keys().next().value as string;
 				const op = this.imagePending.get(firstKey)!;
 				this.imagePending.delete(firstKey);
