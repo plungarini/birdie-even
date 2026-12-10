@@ -24,6 +24,21 @@ export interface JournalSessionDetection {
 	firstDetectedAt: number;
 	lastDetectedAt: number;
 	rarity?: { tier: import('../net/detail-types').RarityTier; localCount90d: number } | null;
+	/** True when this was the bird of the day at detection time. */
+	botd?: boolean;
+	/** Local day ('YYYY-MM-DD') it was first heard in the dawn window, if ever. */
+	dawnDay?: string;
+}
+
+/** Points one saved session earned; `total` includes the week-streak bonus. */
+export interface JournalSessionPoints {
+	detection: number;
+	newSpecies: number;
+	botd: number;
+	/** Absent on records scored before the dawn chorus bonus. */
+	dawn?: number;
+	streak: number;
+	total: number;
 }
 
 export interface JournalSession {
@@ -34,6 +49,8 @@ export interface JournalSession {
 	locationStatus: LocationStatus;
 	detections: JournalSessionDetection[];
 	schemaVersion: JournalSchemaVersion;
+	/** Absent on records that have not been scored. */
+	points?: JournalSessionPoints;
 }
 
 export interface JournalLifeListEntry {
@@ -48,12 +65,46 @@ export interface JournalLifeListEntry {
 	bestConfidence: number;
 	sessions: SessionId[];
 	rarity?: { tier: import('../net/detail-types').RarityTier; localCount90d: number } | null;
+	/** Timestamp the species was first heard as the bird of the day. */
+	botdAt?: number;
+}
+
+/** 2: session records carry their own `points`. */
+export const JOURNAL_STATS_VERSION = 2;
+
+export interface JournalStats {
+	version: number;
+	totalListenMs: number;
+	sessionCount: number;
+	/** ISO week keys like '2026-W50' (local timezone, Monday start), sorted unique. */
+	activeWeeks: string[];
+	points: number;
+	/** 'YYYY-MM-DD' local days on which the bird of the day was heard. */
+	botdHeardDays: string[];
+	/** 'YYYY-MM-DD' local days on which a bird was heard in the dawn window. */
+	dawnHeardDays: string[];
+	/** Species whose new-species bonus has been paid; kept when sessions are deleted. */
+	rewardedSpecies: string[];
+}
+
+export function emptyJournalStats(): JournalStats {
+	return {
+		version: JOURNAL_STATS_VERSION,
+		totalListenMs: 0,
+		sessionCount: 0,
+		activeWeeks: [],
+		points: 0,
+		botdHeardDays: [],
+		dawnHeardDays: [],
+		rewardedSpecies: [],
+	};
 }
 
 export interface JournalIndex {
 	schemaVersion: JournalSchemaVersion;
 	sessionIds: SessionId[];
 	lifeList: Record<string, JournalLifeListEntry>;
+	stats?: JournalStats;
 }
 
 export const EMPTY_JOURNAL_INDEX: JournalIndex = {

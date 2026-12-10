@@ -1,4 +1,5 @@
-import type { JournalIndex, JournalLifeListEntry } from './types';
+import { weekStreak, type WeekStreak } from '../../server/shared/weeks';
+import { emptyJournalStats, type JournalIndex, type JournalLifeListEntry, type JournalStats } from './types';
 
 export function isNewToday(firstIdentifiedAt: number | null | undefined, now: number = Date.now()): boolean {
 	if (!firstIdentifiedAt) return false;
@@ -20,4 +21,13 @@ export function selectLifeListEntry(
 	scientificName: string,
 ): JournalLifeListEntry | undefined {
 	return index.lifeList[scientificName];
+}
+
+export interface JournalStatsView extends JournalStats {
+	weekStreak: WeekStreak;
+}
+
+export function selectStats(index: JournalIndex, now: number = Date.now()): JournalStatsView {
+	const stats = { ...emptyJournalStats(), ...(index.stats ?? {}) };
+	return { ...stats, weekStreak: weekStreak(stats.activeWeeks, now) };
 }
