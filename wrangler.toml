@@ -9,5 +9,27 @@ enabled = true
 [vars]
 ALLOWED_ORIGIN = "*"
 
+# Bird of the day tuning. Every variable is optional; leave them unset to use the defaults of
+# server/shared/botd-config.ts. Values are strings. Invalid values fall back to the default.
+# Changing one changes the cache namespace (it includes a hash of the resolved config), so the new
+# rules start from fresh pools and picks. The app adopts the config the Worker returns.
+# BOTD_VERSION = "botd1"                 # manual cache namespace; bump to force a cold start
+# BOTD_CYCLE_DAYS = "31"                 # days per cycle (integer >= 2); a bird stays away at least this long
+# BOTD_RADII_KM = "50,150,500"           # search radii, ascending, tried until enough listenable birds
+# BOTD_SOUND_RADIUS_KM = "1000"          # radius for the sound-record ranking
+# BOTD_CELL_DEG = "0.5"                  # grid size in degrees that places snap to
+# BOTD_WANTED_LISTENABLE = "70"          # listenable birds needed before the radius stops widening
+# BOTD_MIN_COUNT = "3"                   # records needed before a species counts
+# BOTD_MIN_VOCAL = "0.35"                # vocal score from which a bird counts as listenable (0..1)
+# BOTD_DEFAULT_VOCAL = "0.2"             # vocal score of an order not in the vocal table (0..1)
+# BOTD_FINDABLE_SHARE = "0.7"            # share of listenable birds offered, most recorded first (0..1)
+# BOTD_EVERYDAY_SHARE = "0.08"           # most recorded share of birds that counts as everyday (0..1)
+# BOTD_EVERYDAY_WEIGHT = "0.5"           # weight factor of an everyday bird (0..1]
+# BOTD_SOUNDLESS_WEIGHT = "0.5"          # weight share a bird without sound records keeps (0..1]
+# BOTD_MAX_PHOTO_TRIES = "6"             # candidates tried for a photo before the day gives up
+# BOTD_SPECIES_PER_PAGE = "200"          # species per iNaturalist request
+# BOTD_INTRODUCED_PER_PAGE = "500"       # species per request for the introduced-species list
+# BOTD_FREE_LICENSES = "cc0,pd,cc-by,cc-by-sa,cc-by-nc,cc-by-nc-sa"  # photo licences that may be reused
 
-# BIRDNET_API_KEY, BIRDNET_SERVER_URL, EBIRD_API_TOKEN, and XENO_CANTO_API_KEY are secrets — set via .dev.vars locally or `wrangler secret put` in production.
+
+# BIRDNET_API_KEY, BIRDNET_SERVER_URL, EBIRD_API_TOKEN, XENO_CANTO_API_KEY and BIRDIE_CONTACT (optional) are secrets — set via .dev.vars locally or `wrangler secret put` in production.
