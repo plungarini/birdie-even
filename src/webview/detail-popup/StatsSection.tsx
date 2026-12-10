@@ -17,39 +17,44 @@ export function StatsSection({
 	return (
 		<Card padding='none' className='birdie-surface-card'>
 			<div className='birdie-card-body'>
-				<p className='birdie-section-kicker mb-2'>Stats</p>
-				<div className='flex flex-col gap-1.5'>
+				<p className='birdie-section-kicker mb-1'>Stats</p>
+				<dl className='m-0 divide-y divide-border'>
 					{detail.stats.globalObservationsCount !== null && (
-						<p className='text-detail text-text-dim'>
-							Global observations: {detail.stats.globalObservationsCount.toLocaleString()}
-						</p>
+						<StatRow
+							label='Global observations'
+							value={detail.stats.globalObservationsCount.toLocaleString()}
+						/>
 					)}
 					{detail.stats.recordingsAvailable !== null && (
-						<p className='text-detail text-text-dim'>
-							Recordings available: {detail.stats.recordingsAvailable}
-						</p>
+						<StatRow label='Recordings available' value={detail.stats.recordingsAvailable} />
 					)}
-					{hasPersonalStats && (
-						<PersonalStatsBlock stats={personalStats!} />
+					{personalStats && (
+						<>
+							<StatRow
+								label="You've spotted it"
+								value={`${personalStats.detectionCount} ${pluralize(personalStats.detectionCount, 'time')}`}
+							/>
+							<StatRow
+								label='First spotted'
+								value={new Date(personalStats.firstIdentifiedAt).toLocaleDateString()}
+							/>
+							<StatRow
+								label='Last spotted'
+								value={new Date(personalStats.lastDetectedAt).toLocaleDateString()}
+							/>
+						</>
 					)}
-				</div>
+				</dl>
 			</div>
 		</Card>
 	);
 }
 
-function PersonalStatsBlock({ stats }: { stats: PersonalStats }) {
+function StatRow({ label, value }: { label: string; value: string | number }) {
 	return (
-		<>
-			<p className='text-detail text-text-dim'>
-				You've spotted this species {stats.detectionCount} {pluralize(stats.detectionCount, 'time')}
-			</p>
-			<p className='text-detail text-text-dim'>
-				First spotted: {new Date(stats.firstIdentifiedAt).toLocaleDateString()}
-			</p>
-			<p className='text-detail text-text-dim'>
-				Last spotted: {new Date(stats.lastDetectedAt).toLocaleDateString()}
-			</p>
-		</>
+		<div className='flex items-center justify-between gap-3 py-2 text-detail'>
+			<dt className='text-text-dim'>{label}</dt>
+			<dd className='m-0 tabular-nums text-text'>{value}</dd>
+		</div>
 	);
 }
