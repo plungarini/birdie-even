@@ -1,5 +1,7 @@
 import type { InatData } from './shared/inat-types';
 
+import type { RecipientsBinding } from './lib/notify/store';
+
 export type Env = {
 	BIRDNET_API_KEY: string;
 	BIRDNET_SERVER_URL: string;
@@ -8,6 +10,8 @@ export type Env = {
 	XENO_CANTO_API_KEY: string;
 	/** Optional contact address, added to the User-Agent sent upstream. */
 	BIRDIE_CONTACT?: string;
+	/** Opted-in notification recipients. Absent in local dev and tests: notifications are then off. */
+	RECIPIENTS?: RecipientsBinding;
 	/** Bird of the day tuning, all optional (defaults in shared/botd-config.ts). Strings: see wrangler.toml. */
 	BOTD_VERSION?: string;
 	BOTD_CYCLE_DAYS?: string;

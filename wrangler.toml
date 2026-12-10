@@ -6,6 +6,14 @@ compatibility_flags = ["nodejs_compat"]
 [observability]
 enabled = true
 
+[[durable_objects.bindings]]
+name = "RECIPIENTS"
+class_name = "Recipients"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Recipients"]
+
 [vars]
 ALLOWED_ORIGIN = "*"
 
