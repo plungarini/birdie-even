@@ -1,10 +1,12 @@
 // Data only: the views the user can pick and the prefs of each. The first option list entry is not the
 // default, `default` is. Adding a view: an entry here, a server view and (if it has prefs) a phone panel.
-import type { DaypartPref, WidgetViewId } from './types';
+import type { WidgetViewId } from './types';
 
 export interface PrefDef {
 	key: string;
 	label: string;
+	/** One short line under the label, saying what it does. */
+	hint?: string;
 	/** A toggle's values are '1' and '0'. */
 	kind: 'toggle' | 'choice';
 	default: string;
@@ -26,11 +28,11 @@ const ON_OFF = [
 export const WIDGET_VIEWS = [
 	{
 		id: 'today',
-		label: 'Today board',
+		label: "Today's bird",
 		tagline: 'Bird of the day, with its rarity and your week',
 		prefs: [
-			{ key: 'fact', label: 'Fun fact', kind: 'toggle', default: '1', options: ON_OFF },
-			{ key: 'dawn', label: 'Dawn verdict', kind: 'toggle', default: '1', options: ON_OFF },
+			{ key: 'fact', label: 'Fun fact', hint: 'A short fact about the bird.', kind: 'toggle', default: '1', options: ON_OFF },
+			{ key: 'dawn', label: 'Dawn verdict', hint: 'A line on how good dawn looks for listening.', kind: 'toggle', default: '1', options: ON_OFF },
 		],
 	},
 	{
@@ -52,8 +54,8 @@ export const WIDGET_VIEWS = [
 	},
 	{
 		id: 'dawn',
-		label: 'Dawn chorus',
-		tagline: 'When to step out and listen',
+		label: 'Dawn chorus forecast',
+		tagline: 'The best time to go out, around sunrise',
 		prefs: [
 			{
 				key: 'units',
@@ -80,9 +82,3 @@ export const WIDGET_VIEWS = [
 ] as const satisfies readonly ViewCatalogEntry[];
 
 export const DEFAULT_VIEW: WidgetViewId = 'today';
-
-export const DAYPART_OPTIONS: readonly { value: DaypartPref; label: string }[] = [
-	{ value: 'auto', label: 'Follow the sun' },
-	{ value: 'day', label: 'Always day' },
-	{ value: 'night', label: 'Always night' },
-];

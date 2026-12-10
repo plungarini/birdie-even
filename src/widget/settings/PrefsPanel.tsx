@@ -1,32 +1,19 @@
 // The options of one view, drawn from the catalog: a new view's prefs need no new component.
 import { WIDGET_VIEWS, type PrefDef, type WidgetPrefs, type WidgetViewId } from '../../../server/shared/widget';
+import { SelectField, SwitchRow } from './SettingRow';
 
 function PrefField({ def, value, onChange }: { def: PrefDef; value: string; onChange: (value: string) => void }) {
 	if (def.kind === 'toggle') {
 		return (
-			<label className="birdie-widget__toggle">
-				<span className="birdie-setting-label">{def.label}</span>
-				<input
-					type="checkbox"
-					checked={value === '1'}
-					onChange={(event) => onChange(event.currentTarget.checked ? '1' : '0')}
-					className="birdie-checkbox cursor-pointer"
-				/>
-			</label>
+			<SwitchRow
+				label={def.label}
+				hint={def.hint}
+				checked={value === '1'}
+				onChange={(on) => onChange(on ? '1' : '0')}
+			/>
 		);
 	}
-	return (
-		<label className="birdie-field">
-			<span className="birdie-setting-label">{def.label}</span>
-			<select value={value} onChange={(event) => onChange(event.currentTarget.value)} className="birdie-input">
-				{def.options.map((option) => (
-					<option key={option.value} value={option.value}>
-						{option.label}
-					</option>
-				))}
-			</select>
-		</label>
-	);
+	return <SelectField label={def.label} hint={def.hint} value={value} options={def.options} onChange={onChange} />;
 }
 
 export function PrefsPanel({
