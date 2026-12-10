@@ -27,7 +27,7 @@ export async function composeToday(ctx: WidgetContext): Promise<ViewResult> {
 		heroImage(ctx, bird.photoUrl),
 		ctx.prefs.today.dawn === '1' ? dawnVerdict(ctx, ctx.cell) : undefined,
 	]);
-	const column = milestoneColumn(ctx.life, ctx.maxLevel);
+	const column = milestoneColumn(ctx.life);
 	return {
 		text: { ...birdText(ctx, bird), ...column.text },
 		images: { art: hero.bmp, strip: column.strip },

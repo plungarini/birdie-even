@@ -1,4 +1,4 @@
-import { IMAGE_SIZES, MAX_LEVEL, PHOTO_RADIUS } from '../../../shared/widget';
+import { IMAGE_SIZES, PHOTO_RADIUS } from '../../../shared/widget';
 import { dither } from './dither';
 import { decodeLuma, type Luma } from './jpeg';
 import { levelTable } from './quantize';
@@ -11,15 +11,13 @@ export interface PhotoSpec {
 	/** Side of the square photo, centred in the image. */
 	side: number;
 	radius: number;
-	maxLevel: number;
 }
 
 /** The 100x100 art slot. `side` 75 shows an iNaturalist square without resampling. */
-export const heroSpec = (maxLevel: number = MAX_LEVEL.day, side: number = IMAGE_SIZES.art.width): PhotoSpec => ({
+export const heroSpec = (side: number = IMAGE_SIZES.art.width): PhotoSpec => ({
 	...IMAGE_SIZES.art,
 	side,
 	radius: PHOTO_RADIUS,
-	maxLevel,
 });
 
 /** For each output pixel along one axis: the two source indices around it and the weight of the second. */
@@ -92,19 +90,19 @@ function scaled(luma: Luma, side: number): Float32Array {
 }
 
 /** Centre crop, bilinear scale, tone, local contrast, round the corners and dither. */
-function compose(luma: Luma, { width, height, side, radius, maxLevel }: PhotoSpec): Uint8Array {
+function compose(luma: Luma, { width, height, side, radius }: PhotoSpec): Uint8Array {
 	const levels = scaled(luma, side);
 	const left = (width - side) >> 1;
 	const top = (height - side) >> 1;
 	const out = new Uint8Array(width * height);
 	for (let y = 0; y < side; y++) {
 		for (let x = 0; x < side; x++) {
-			const level = levels[y * side + x]! * maxLevel * roundedCover(x, y, side, side, radius);
+			const level = levels[y * side + x]! * 15 * roundedCover(x, y, side, side, radius);
 			out[(top + y) * width + left + x] = dither(level, x, y);
 		}
 	}
 	return out;
 }
 
-/** A JPEG as finished grey pixels (levels 0..maxLevel, top row first). Throws if it cannot be decoded. */
+/** A JPEG as finished grey pixels (levels 0..15, top row first). Throws if it cannot be decoded. */
 export const renderPhoto = (bytes: Uint8Array, spec: PhotoSpec): Uint8Array => compose(decodeLuma(bytes), spec);

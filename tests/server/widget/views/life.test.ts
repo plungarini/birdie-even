@@ -82,9 +82,4 @@ describe('life view', () => {
 	it('can ring the week instead', async () => {
 		expect((await compose(life(), { p: 'life.goal:week' })).name).toBe('2 of 7 days\nout this week');
 	});
-
-	it('dims at night', async () => {
-		const response = await compose(life(), { dp: 'night' });
-		expect(Math.max(...[response.art, response.strip].map(brightest))).toBeLessThanOrEqual(9);
-	});
 });

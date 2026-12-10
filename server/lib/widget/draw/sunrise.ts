@@ -12,7 +12,6 @@ const RAY_TO = 38;
 export interface SunriseLook {
 	/** Polar night: a moon stands where the sun would rise. */
 	moon?: boolean;
-	maxLevel?: number;
 }
 
 function drawSun(raster: Raster): void {
@@ -26,9 +25,9 @@ function drawSun(raster: Raster): void {
 }
 
 /** A sun half over a thin horizon, with slim rays and two lines of reflection. */
-export function drawSunrise({ moon = false, maxLevel }: SunriseLook = {}): Raster {
+export function drawSunrise({ moon = false }: SunriseLook = {}): Raster {
 	const { width, height } = IMAGE_SIZES.art;
-	const raster = new Raster(width, height, maxLevel);
+	const raster = new Raster(width, height);
 	if (moon) raster.paint(13, circle(CX, 40, 19)).paint(0, circle(CX + 10, 33, 16));
 	else drawSun(raster);
 	// Everything below the horizon is cut off before the water is drawn.

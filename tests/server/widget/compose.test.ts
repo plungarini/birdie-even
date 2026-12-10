@@ -9,8 +9,6 @@ const env = {} as Env;
 const NOON = Date.parse('2026-12-10T11:00:00Z');
 const base = { cell: '45.5,9', tz: 'Europe/Rome', lang: 'en' };
 const stub = (compose: WidgetView['compose']) => ({ today: { id: 'today' as const, compose } });
-const dayAt = async (now: string, query: Record<string, string> = {}) =>
-	(await composeWidget(env, query, Date.parse(now), stub(async () => ({ text: {}, images: {} })))).meta!.daypart;
 
 beforeEach(() => {
 	stubUpstreams();
@@ -36,31 +34,11 @@ describe('composeWidget', () => {
 	});
 
 	it('falls back to the Today board on unknown or garbled values', async () => {
-		const query = { view: 'nope', cell: 'x,y', tz: 'Mars/Base', lang: '../', life: 'junk', dp: 'dusk', p: '::|' };
+		const query = { view: 'nope', cell: 'x,y', tz: 'Mars/Base', lang: '../', life: 'junk', p: '::|' };
 		const response = await composeWidget(env, query, NOON);
 		expectValid(response);
 		expect(response.meta!.view).toBe('today');
 		expect(response.midC).toContain('No location yet');
-	});
-
-	it('uses fixed hours without a cell, in the zone of the phone', async () => {
-		const rome = { tz: 'Europe/Rome' };
-		expect(await dayAt('2026-12-10T04:59:00Z', rome)).toBe('night');
-		expect(await dayAt('2026-12-10T05:00:00Z', rome)).toBe('day');
-		expect(await dayAt('2026-12-10T19:00:00Z', rome)).toBe('night');
-	});
-
-	it('follows the sun of the cell, the polar cases and a forced choice', async () => {
-		// Sunrise at 45.5,9 on this date is about 06:51 UTC.
-		expect(await dayAt('2026-12-10T06:30:00Z', base)).toBe('night');
-		expect(await dayAt('2026-12-10T07:15:00Z', base)).toBe('day');
-		expect(await dayAt('2026-12-10T11:00:00Z', { cell: '78,15', tz: 'UTC' })).toBe('night');
-		expect(await dayAt('2026-12-10T11:00:00Z', { ...base, dp: 'night' })).toBe('night');
-	});
-
-	it('takes the preview time only when it is close to now', async () => {
-		expect(await dayAt('2026-12-10T11:00:00Z', { ...base, at: '2026-12-10T22:00:00Z' })).toBe('night');
-		expect(await dayAt('2026-12-10T11:00:00Z', { ...base, at: '2027-03-01T23:00:00Z' })).toBe('day');
 	});
 
 	it('asks for the bird of the local date', async () => {

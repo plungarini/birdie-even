@@ -36,9 +36,9 @@ async function fetchAndRender(url: string, spec: PhotoSpec, contact?: string): P
  * Never throws.
  */
 export async function photoBmp(url: string, spec: PhotoSpec, budget: DecodeBudget, contact?: string): Promise<string | null> {
-	const { width, height, side, radius, maxLevel } = spec;
+	const { width, height, side, radius } = spec;
 	try {
-		const key = cacheKey('widget-img-v1', url, [width, height, side, radius, maxLevel].join('x'));
+		const key = cacheKey('widget-img-v1', url, [width, height, side, radius].join('x'));
 		const hit = await cacheGet<Cached>(key);
 		if (hit) return hit.bmp;
 		if (budget.left <= 0) return null;

@@ -33,7 +33,7 @@ function latest(species: string[], found: (SpeciesPhoto | null)[]): Pick<ViewRes
 }
 
 export async function composeLife(ctx: WidgetContext): Promise<ViewResult> {
-	const { life, maxLevel } = ctx;
+	const { life } = ctx;
 	if (!life) return noLife(ctx);
 	const found = await Promise.all(life.species.map((name) => loadSpeciesPhoto(ctx.env, name, ctx.lang)));
 	return {
@@ -43,7 +43,7 @@ export async function composeLife(ctx: WidgetContext): Promise<ViewResult> {
 			...latest(life.species, found),
 			side: life.streak ? fitLines('side', ...LIFE_COPY.streak(life.streak)) : undefined,
 		},
-		images: { art: ringImage(life, ctx.prefs.life.goal, maxLevel), strip: life.count ? weekStrip(life, maxLevel) : undefined },
+		images: { art: ringImage(life, ctx.prefs.life.goal), strip: life.count ? weekStrip(life) : undefined },
 		foot: LIFE_COPY.points(life.points),
 	};
 }

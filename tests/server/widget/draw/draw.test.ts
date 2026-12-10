@@ -3,10 +3,10 @@ import { drawRing, drawSunrise, drawWeekStrip } from '../../../../server/lib/wid
 import type { Raster } from '../../../../server/lib/widget/raster';
 import { IMAGE_SIZES } from '../../../../server/shared/widget';
 
-const drawings: [string, 'art' | 'strip', (maxLevel?: number) => Raster][] = [
-	['ring', 'art', (maxLevel) => drawRing({ progress: 0.7, value: 142, maxLevel })],
-	['sunrise', 'art', (maxLevel) => drawSunrise({ maxLevel })],
-	['week strip', 'strip', (maxLevel) => drawWeekStrip([true, false, true, true, false, false, true], maxLevel)],
+const drawings: [string, 'art' | 'strip', () => Raster][] = [
+	['ring', 'art', () => drawRing({ progress: 0.7, value: 142 })],
+	['sunrise', 'art', () => drawSunrise()],
+	['week strip', 'strip', () => drawWeekStrip([true, false, true, true, false, false, true])],
 ];
 
 describe.each(drawings)('%s', (_name, slot, draw) => {
@@ -15,10 +15,6 @@ describe.each(drawings)('%s', (_name, slot, draw) => {
 		expect({ width: raster.width, height: raster.height }).toEqual(IMAGE_SIZES[slot]);
 		expect(Math.max(...raster.pixels())).toBeGreaterThan(0);
 		expect(draw().pixels()).toEqual(raster.pixels());
-	});
-
-	it('is dimmer at night', () => {
-		expect(Math.max(...draw(9).pixels())).toBeLessThanOrEqual(9);
 	});
 });
 

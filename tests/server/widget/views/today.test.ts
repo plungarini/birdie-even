@@ -33,12 +33,6 @@ describe('today view', () => {
 		expect((await compose()).info.split('\n')[0]).toBe(chip);
 	});
 
-	it('dims the pictures at night, not the logomark', async () => {
-		const response = await compose({ dp: 'night' });
-		expect(Math.max(...[response.art, response.strip].map(brightest))).toBeLessThanOrEqual(9);
-		expect(brightest(response.logoL)).toBe(15);
-	});
-
 	it('does not repeat the scientific name when the fact is off, and drops the dawn verdict', async () => {
 		const response = await compose({ p: 'today.fact:0|today.dawn:0' });
 		expect(response).toMatchObject({ info: 'Very common', bodyC: expect.stringMatching(/^\n +Erithacus rubecula$/) });

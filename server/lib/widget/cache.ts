@@ -21,8 +21,7 @@ export const widgetKey = (...parts: string[]): Request => cacheKey('widget', 'v1
 
 export const cellId = (cell: Cell): string => `${cell.lat},${cell.lng}`;
 
-export const imageKey = (kind: string, id: string, size: string, maxLevel: number): Request =>
-	widgetKey('img', kind, id, size, String(maxLevel));
+export const imageKey = (kind: string, id: string, size: string): Request => widgetKey('img', kind, id, size);
 
 /** The last good answer of a view, served when upstream fails. `variant` separates langs, prefs etc. */
 export const lastGoodKey = (view: WidgetViewId, cell: Cell, variant = ''): Request =>

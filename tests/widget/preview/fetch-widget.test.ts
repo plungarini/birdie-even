@@ -6,13 +6,7 @@ const manifest = JSON.parse(readFileSync(new URL('../../../public/widget/manifes
 
 describe('previewQuery', () => {
 	it('sends what the manifest would, leaving out empty values', () => {
-		expect(previewQuery({ view: 'life', cell: '', dp: 'auto' }, null)).toBe('view=life&dp=auto');
-	});
-
-	it('forces the picked daypart and a matching time', () => {
-		const query = new URLSearchParams(previewQuery({ dp: 'auto' }, 'night', new Date(2026, 11, 10, 8)));
-		expect(query.get('dp')).toBe('night');
-		expect(new Date(query.get('at')!).getHours()).toBe(23);
+		expect(previewQuery({ view: 'life', cell: '', nf: '1.dawn.7.1.1' })).toBe('view=life&nf=1.dawn.7.1.1');
 	});
 });
 

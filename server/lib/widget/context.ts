@@ -1,19 +1,15 @@
 // The query of GET /widget as the views see it. A missing or garbled value falls back to its default.
 import {
 	decodeLifeBlob,
-	MAX_LEVEL,
-	parseDaypartPref,
 	parsePrefs,
 	parseViewId,
 	PREVIEW_TIME_PARAM,
-	type WidgetDaypart,
 	type WidgetPrefs,
 	type WidgetViewId,
 } from '../../shared/widget';
 import type { Env } from '../../types';
 import type { Cell } from '../bird-of-the-day';
 import { localDate } from './data';
-import { resolveDaypart } from './daypart';
 import { decodeBudget, type DecodeBudget } from './image';
 import { currentLife, type LifeNow } from './life-now';
 
@@ -32,9 +28,6 @@ export interface WidgetContext {
 	now: number;
 	/** Local date of `now`. */
 	date: string;
-	daypart: WidgetDaypart;
-	/** Brightest grey of this daypart's images. */
-	maxLevel: number;
 	/** Null until the phone has mirrored the life list. */
 	life: LifeNow | null;
 	/** Shared by everything one request composes. */
@@ -68,7 +61,6 @@ export function readContext(env: Env, query: Record<string, string>, realNow: nu
 	const tz = parseZone(query.tz);
 	const now = previewTime(query[PREVIEW_TIME_PARAM], realNow);
 	const date = localDate(now, tz);
-	const daypart = resolveDaypart(parseDaypartPref(query.dp), cell, tz, now);
 	const blob = decodeLifeBlob(query.life);
 	return {
 		env,
@@ -79,8 +71,6 @@ export function readContext(env: Env, query: Record<string, string>, realNow: nu
 		tz,
 		now,
 		date,
-		daypart,
-		maxLevel: MAX_LEVEL[daypart],
 		life: blob ? currentLife(blob, date) : null,
 		decode: decodeBudget(),
 	};
