@@ -27,8 +27,8 @@ export async function composeDawn(ctx: WidgetContext): Promise<ViewResult> {
 	return {
 		text: dawnText(ctx, polar, chorus, outlook),
 		images: {
-			art: encodeBmp(drawSunrise({ moon: polar === 'night', maxLevel: ctx.maxLevel })),
-			strip: ctx.life?.count ? weekStrip(ctx.life, ctx.maxLevel) : undefined,
+			art: encodeBmp(drawSunrise({ moon: polar === 'night' })),
+			strip: ctx.life?.count ? weekStrip(ctx.life) : undefined,
 		},
 		foot: DAWN_COPY.foot[chorus.kind],
 		stale,

@@ -7,11 +7,9 @@ export const WHITE = 15;
 export class Raster {
 	private readonly levels: Float32Array;
 
-	/** `maxLevel` dims everything painted: a drawing is designed in 0..15 and capped at night. */
 	constructor(
 		readonly width: number,
 		readonly height: number,
-		private readonly maxLevel: number = WHITE,
 	) {
 		this.levels = new Float32Array(width * height);
 	}
@@ -19,7 +17,7 @@ export class Raster {
 	/** Paints `level` where the signed distance is negative, softening the edge over one pixel. */
 	paint(level: number, shape: Shape): this {
 		const [left, top, right, bottom] = shape.box ?? [0, 0, this.width, this.height];
-		const target = (level * this.maxLevel) / WHITE;
+		const target = level;
 		const lastX = Math.min(this.width, Math.ceil(right) + 1);
 		const lastY = Math.min(this.height, Math.ceil(bottom) + 1);
 		for (let y = Math.max(0, Math.floor(top) - 1); y < lastY; y++) {
@@ -33,7 +31,7 @@ export class Raster {
 
 	/** A hard-edged block, for pixel fonts and bars. */
 	fill(level: number, left: number, top: number, width: number, height: number): this {
-		const target = (level * this.maxLevel) / WHITE;
+		const target = level;
 		const from = Math.max(0, left);
 		const to = Math.max(from, Math.min(this.width, left + width));
 		for (let y = Math.max(0, top); y < Math.min(this.height, top + height); y++) {

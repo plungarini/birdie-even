@@ -7,9 +7,9 @@ const MARGIN = 6;
 const MARGIN_END = 9;
 
 /** Seven days ending today (rightmost): a filled dot for an active day, a thin ring for a quiet one. */
-export function drawWeekStrip(active: readonly boolean[], maxLevel?: number): Raster {
+export function drawWeekStrip(active: readonly boolean[]): Raster {
 	const { width, height } = IMAGE_SIZES.strip;
-	const raster = new Raster(width, height, maxLevel);
+	const raster = new Raster(width, height);
 	const step = (width - MARGIN - MARGIN_END) / 6;
 	const cy = height / 2;
 	for (let i = 0; i < 7; i++) {

@@ -40,10 +40,10 @@ beforeEach(() => {
 });
 
 describe.each(WIDGET_VIEWS.map((v) => v.id))('GET /widget view=%s', (view) => {
-	it.each(['day', 'night'])('answers a complete %s response in every state', async (dp) => {
+	it('answers a complete response in every state', async () => {
 		for (const [state, values] of Object.entries(states)) {
 			stubUpstreams(state === 'long texts' ? { commonName: 'Weißrückenspechtbeobachtung '.repeat(4) } : {});
-			const { response, body } = await request({ ...values, view, dp });
+			const { response, body } = await request({ ...values, view });
 			expect(response.status, state).toBe(200);
 			expect(response.headers.get('Access-Control-Allow-Origin')).toBe('*');
 			expect(body.length, state).toBeLessThan(256 * 1024);
@@ -51,7 +51,7 @@ describe.each(WIDGET_VIEWS.map((v) => v.id))('GET /widget view=%s', (view) => {
 			for (const field of Object.keys(manifest.data.responseMap)) {
 				expect(typeof json[field as 'name'], `${state} ${field}`).toBe('string');
 			}
-			expect(json.meta).toMatchObject({ view, daypart: dp });
+			expect(json.meta).toMatchObject({ view });
 			expectValid(json);
 		}
 	});

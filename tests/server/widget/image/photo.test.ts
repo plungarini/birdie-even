@@ -23,12 +23,8 @@ describe('renderPhoto', () => {
 		expect(at(day, 50, 0)).toBeGreaterThan(0);
 	});
 
-	it('caps the night levels', () => {
-		expect(Math.max(...renderPhoto(robin, heroSpec(9)))).toBe(9);
-	});
-
 	it('centres a native size photo in a black border', () => {
-		const native = renderPhoto(robin, heroSpec(15, 75));
+		const native = renderPhoto(robin, heroSpec(75));
 		expect(at(native, 11, 50)).toBe(0);
 		expect(at(native, 87, 50)).toBe(0);
 		expect(at(native, 12, 50)).toBeGreaterThan(0);

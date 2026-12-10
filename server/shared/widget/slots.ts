@@ -79,8 +79,6 @@ export const PARK_IMAGE_SIZE = { width: 20, height: 20 } as const;
 export const PARK_TEXT_SIZE = { width: 20, height: 28 } as const;
 
 export const PHOTO_RADIUS = 6;
-/** Highest of the 16 grey levels a picture uses, by daypart. The logomark, being text, is not dimmed. */
-export const MAX_LEVEL = { day: 15, night: 9 } as const;
 
 export const MAX_TEXT_BYTES = 512;
 /** Limit for the text of `defaultData` and of the initial layout. */

@@ -11,15 +11,14 @@ export interface RingLook {
 	progress: number;
 	/** Shown in the middle. */
 	value: number;
-	maxLevel?: number;
 }
 
 /** A progress ring with its count inside. */
-export function drawRing({ progress, value, maxLevel }: RingLook): Raster {
+export function drawRing({ progress, value }: RingLook): Raster {
 	const { width, height } = IMAGE_SIZES.art;
 	const [cx, cy] = [width / 2, height / 2];
 	const sweep = Math.min(1, Math.max(0, progress));
-	const raster = new Raster(width, height, maxLevel).paint(4, ringShape(cx, cy, R, 3));
+	const raster = new Raster(width, height).paint(4, ringShape(cx, cy, R, 3));
 	if (sweep > 0) {
 		const angle = sweep * 2 * Math.PI;
 		raster.paint(13, arc(cx, cy, R, 7, sweep)).paint(15, circle(cx + R * Math.sin(angle), cy - R * Math.cos(angle), 5));

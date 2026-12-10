@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-	parseDaypartPref,
 	parsePrefs,
 	parseViewId,
 	serializePrefs,
@@ -26,12 +25,10 @@ describe('widget prefs', () => {
 		expect(serializePrefs(parsePrefs('moon.x:1|today.fact:maybe|junk|:'))).toBe('');
 	});
 
-	it('falls back for an unknown view or daypart', () => {
+	it('falls back for an unknown view', () => {
 		expect(parseViewId('nope')).toBe('today');
 		expect(parseViewId(null)).toBe('today');
 		expect(parseViewId('dawn')).toBe('dawn');
-		expect(parseDaypartPref('night')).toBe('night');
-		expect(parseDaypartPref('')).toBe('auto');
 	});
 
 	it('has a valid default for every pref in the catalog', () => {

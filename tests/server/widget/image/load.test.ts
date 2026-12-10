@@ -47,8 +47,7 @@ describe('stand-ins', () => {
 		expect(Math.max(...image.pixels)).toBe(0);
 	});
 
-	it('the silhouette is visible and respects the night cap', () => {
+	it('the silhouette is visible', () => {
 		expect(Math.max(...decodeGrey(silhouetteBmp(100)).pixels)).toBe(7);
-		expect(Math.max(...decodeGrey(silhouetteBmp(100, 9)).pixels)).toBeLessThan(7);
 	});
 });

@@ -26,7 +26,7 @@ describe('dawn view', () => {
 		expect(response.side).toMatch(/^Sunrise 07:\d\d$/);
 		expect(response.footC).toContain('This morning');
 		// Before sunrise, so the art is dimmed.
-		expect(brightest(response.art)).toBe(9);
+		expect(brightest(response.art)).toBe(15);
 	});
 
 	it('turns to the dusk chorus, then to tomorrow', async () => {

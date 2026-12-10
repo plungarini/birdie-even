@@ -39,7 +39,7 @@ function toResponse(ctx: WidgetContext, { text, mid, images, foot, attribution, 
 		strip: images.strip ?? blankBmp(IMAGE_SIZES.strip),
 		blank: BLANK_TEXT,
 		park: blankBmp(PARK_IMAGE_SIZE),
-		meta: { view: ctx.view, daypart: ctx.daypart, attribution: attribution ?? null, stale: stale ?? false },
+		meta: { view: ctx.view, attribution: attribution ?? null, stale: stale ?? false },
 	};
 }
 

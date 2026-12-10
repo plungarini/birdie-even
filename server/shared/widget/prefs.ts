@@ -1,7 +1,7 @@
 // Codec of the stored choices. All view prefs travel in one string, `today.fact:0|dawn.units:imperial`,
 // so that a new view needs no manifest change. Only non-default values are written; anything unknown is ignored.
-import { DAYPART_OPTIONS, DEFAULT_VIEW, WIDGET_VIEWS, type PrefDef } from './catalog';
-import type { DaypartPref, WidgetViewId } from './types';
+import { DEFAULT_VIEW, WIDGET_VIEWS, type PrefDef } from './catalog';
+import type { WidgetViewId } from './types';
 
 type Entry<V extends WidgetViewId> = Extract<(typeof WIDGET_VIEWS)[number], { id: V }>;
 
@@ -17,8 +17,6 @@ const defsOf = (view: WidgetViewId): readonly PrefDef[] => WIDGET_VIEWS.find((v)
 export const parseViewId = (raw: string | null | undefined): WidgetViewId =>
 	WIDGET_VIEWS.find((v) => v.id === raw)?.id ?? DEFAULT_VIEW;
 
-export const parseDaypartPref = (raw: string | null | undefined): DaypartPref =>
-	DAYPART_OPTIONS.find((o) => o.value === raw)?.value ?? 'auto';
 
 /** Every view's prefs, defaults filled in. */
 export function parsePrefs(raw: string | null | undefined): WidgetPrefs {
