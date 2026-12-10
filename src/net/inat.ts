@@ -11,6 +11,7 @@ const TIMEOUT_MS = 7_000;
 const OBSERVATION_WINDOW_MS = 90 * 24 * 60 * 60 * 1000;
 const RARITY_WAIT_MS = 2_500;
 const RARITY_TTL_MS = 60 * 60 * 1000;
+const RARITY_RETRY_MS = 5 * 60 * 1000;
 
 type Position = { lat: number; lng: number };
 type Rarity = NonNullable<EnrichedDetection['rarity']>;
@@ -61,7 +62,7 @@ async function lookUpRarity(scientificName: string, at: Position): Promise<Rarit
 }
 
 // The same species keeps being heard, so remember each answer for an hour.
-// Failed lookups are forgotten so the next detection tries again.
+// Failed lookups are tried again after a few minutes, not on every clip (rate limits).
 const rarityCache = new Map<string, { at: number; result: Promise<Rarity | null> }>();
 
 function cachedRarity(scientificName: string, at: Position): Promise<Rarity | null> {
@@ -71,7 +72,7 @@ function cachedRarity(scientificName: string, at: Position): Promise<Rarity | nu
 	const result = lookUpRarity(scientificName, at);
 	rarityCache.set(key, { at: Date.now(), result });
 	void result.then((value) => {
-		if (!value) rarityCache.delete(key);
+		if (!value) rarityCache.set(key, { at: Date.now() - RARITY_TTL_MS + RARITY_RETRY_MS, result });
 	});
 	return result;
 }
