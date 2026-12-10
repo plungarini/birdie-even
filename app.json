@@ -9,7 +9,7 @@
 	"package_id": "com.plungarini.birdie",
 	"permissions": [
 		{
-			"desc": "Sends short microphone clips to the Birdie analysis backend to identify bird songs.",
+			"desc": "Sends audio clips to the Birdie server to identify birds, and loads species info, photos, weather and widget data.",
 			"name": "network",
 			"whitelist": [
 				"https://birdie-even.plungarini.workers.dev",
