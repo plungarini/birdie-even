@@ -2,6 +2,7 @@ import type { Hono } from 'hono';
 import { corsHeaders } from '../lib/cors';
 import { buildBirdImageUrl } from '../lib/bird-image';
 import { resolveWorkerLocale } from '../lib/locales';
+import { userAgent } from '../lib/user-agent';
 import { fetchTaxonomyCached } from '../lib/taxonomy';
 import { searchInatTaxonId, fetchInatObservations } from '../lib/inaturalist';
 import { computeRarityFromObservations } from '../lib/rarity';
@@ -28,6 +29,10 @@ interface EnrichedDetectionPayload {
 	rarity: { tier: RarityTier; localCount90d: number } | null;
 	taglineShort: string | null;
 }
+
+// Worst case upstream + enrichment stays under the phone's 25 s (src/net/analyze.ts).
+const BIRDNET_TIMEOUT_MS = 15_000;
+const ENRICH_BUDGET_MS = 5_000;
 
 function extractLocaleFromSettings(raw: FormDataEntryValue | null): string | undefined {
 	if (typeof raw !== 'string' || !raw) return undefined;
@@ -66,7 +71,7 @@ function toDetection(raw: UpstreamDetection): EnrichedDetectionPayload | null {
 		start_time: Number.isFinite(startTime) ? startTime : 0,
 		end_time: Number.isFinite(endTime) ? endTime : 0,
 		localized_common_name: common,
-		image_url: '',
+		image_url: buildBirdImageUrl(scientific),
 		taxonomy: null,
 		rarity: null,
 		taglineShort: null,
@@ -101,7 +106,6 @@ async function enrichDetections(
 	for (const d of detections) {
 		const taxonomy = byName.get(d.scientific_name) ?? null;
 		d.taxonomy = taxonomy;
-		d.image_url = buildBirdImageUrl(d.scientific_name);
 		const localized = taxonomy?.common_name?.trim();
 		if (localized) d.localized_common_name = localized;
 	}
@@ -141,6 +145,7 @@ async function attachRarityToDetections(
 async function attachTaglinesToDetections(
 	detections: EnrichedDetectionPayload[],
 	locale: string,
+	ua: string,
 ): Promise<void> {
 	const uniqueNames = Array.from(new Set(detections.map((d) => d.scientific_name)));
 	const taglineByName = new Map<string, string>();
@@ -148,7 +153,7 @@ async function attachTaglinesToDetections(
 	await Promise.all(
 		uniqueNames.map(async (sci) => {
 			try {
-				const summary = await fetchWikipediaSummary(sci, locale);
+				const summary = await fetchWikipediaSummary(sci, locale, ua);
 				const extract = summary?.extract?.trim();
 				if (extract) taglineByName.set(sci, extract);
 			} catch (err) {
@@ -205,7 +210,7 @@ export function registerAnalyzeRoute(app: Hono<{ Bindings: Env }>): void {
 		});
 
 		const controller = new AbortController();
-		const timeout = setTimeout(() => controller.abort(), 20_000);
+		const timeout = setTimeout(() => controller.abort(), BIRDNET_TIMEOUT_MS);
 
 		let upstream: Response;
 		try {
@@ -254,25 +259,36 @@ export function registerAnalyzeRoute(app: Hono<{ Bindings: Env }>): void {
 			.map(toDetection)
 			.filter((d): d is EnrichedDetectionPayload => d !== null);
 
-		try {
-			await enrichDetections(detections, c.env.EBIRD_API_TOKEN, locale);
-		} catch (err) {
-			console.warn('[birdie-proxy] enrichment batch failed (continuing with base detections)', {
-				error: err instanceof Error ? err.message : String(err),
-			});
-		}
-
 		const position = extractPositionFromSettings(settings);
-		try {
-			await Promise.all([
-				position ? attachRarityToDetections(detections, position.lat, position.lng) : Promise.resolve(),
-				attachTaglinesToDetections(detections, locale),
-			]);
-		} catch (err) {
-			console.warn('[birdie-proxy] post-enrichment batch failed (continuing)', {
-				error: err instanceof Error ? err.message : String(err),
-			});
-		}
+		const enrichment = (async () => {
+			try {
+				await enrichDetections(detections, c.env.EBIRD_API_TOKEN, locale);
+			} catch (err) {
+				console.warn('[birdie-proxy] enrichment batch failed (continuing with base detections)', {
+					error: err instanceof Error ? err.message : String(err),
+				});
+			}
+			try {
+				await Promise.all([
+					position ? attachRarityToDetections(detections, position.lat, position.lng) : Promise.resolve(),
+					attachTaglinesToDetections(detections, locale, userAgent(c.env.BIRDIE_CONTACT)),
+				]);
+			} catch (err) {
+				console.warn('[birdie-proxy] post-enrichment batch failed (continuing)', {
+					error: err instanceof Error ? err.message : String(err),
+				});
+			}
+		})();
+		// Over budget: answer with what is there; the lookups finish and fill the cache.
+		c.executionCtx.waitUntil(enrichment);
+		let budget: ReturnType<typeof setTimeout> | undefined;
+		await Promise.race([
+			enrichment,
+			new Promise<void>((resolve) => {
+				budget = setTimeout(resolve, ENRICH_BUDGET_MS);
+			}),
+		]);
+		clearTimeout(budget);
 
 		const responseBody = {
 			...(typeof json === 'object' && json !== null ? (json as Record<string, unknown>) : {}),

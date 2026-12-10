@@ -1,5 +1,5 @@
 import { cacheGet, cacheKey, cacheSet, CACHE_TTL } from './cache';
-import { USER_AGENT } from './user-agent';
+import { upstreamSignal } from './upstream';
 import { fetchWikipediaSummary } from './wikipedia';
 
 export type IucnCode = 'LC' | 'NT' | 'VU' | 'EN' | 'CR' | 'EW' | 'EX' | 'DD';
@@ -51,6 +51,7 @@ interface LangLinkResponse {
 async function resolveLocalizedTitle(
 	englishTitle: string,
 	locale: string,
+	ua: string,
 	abortSignal?: AbortSignal,
 ): Promise<string | null> {
 	if (locale === 'en') return englishTitle;
@@ -69,8 +70,8 @@ async function resolveLocalizedTitle(
 	const url = `https://en.wikipedia.org/w/api.php?${params}`;
 	try {
 		const res = await fetch(url, {
-			signal: abortSignal,
-			headers: { 'User-Agent': USER_AGENT },
+			signal: upstreamSignal(abortSignal),
+			headers: { 'User-Agent': ua },
 		});
 		if (!res.ok) throw new Error(`wiki ${res.status}`);
 		const data = (await res.json()) as LangLinkResponse;
@@ -96,6 +97,7 @@ export async function fetchIucnInfo(
 	code: IucnCode,
 	locale: string | null | undefined,
 	redListUrl: string | null,
+	ua: string,
 	abortSignal?: AbortSignal,
 ): Promise<IucnInfo> {
 	const enTitle = ENGLISH_TITLES[code];
@@ -118,10 +120,10 @@ export async function fetchIucnInfo(
 	let blurb: string | null = null;
 
 	const localizedTitle =
-		loc === 'en' ? enTitle : await resolveLocalizedTitle(enTitle, loc, abortSignal);
+		loc === 'en' ? enTitle : await resolveLocalizedTitle(enTitle, loc, ua, abortSignal);
 
 	if (localizedTitle) {
-		const summary = await fetchWikipediaSummary(localizedTitle, loc, abortSignal);
+		const summary = await fetchWikipediaSummary(localizedTitle, loc, ua, abortSignal);
 		if (summary) {
 			label = summary.title || localizedTitle;
 			if (summary.extract) blurb = summary.extract;
@@ -130,14 +132,15 @@ export async function fetchIucnInfo(
 
 	// If we got nothing in the user's locale, fall back to English.
 	if (!blurb && loc !== 'en') {
-		const enSummary = await fetchWikipediaSummary(enTitle, 'en', abortSignal);
+		const enSummary = await fetchWikipediaSummary(enTitle, 'en', ua, abortSignal);
 		if (enSummary) {
 			if (!localizedTitle) label = enSummary.title || enTitle;
 			if (enSummary.extract) blurb = enSummary.extract;
 		}
 	}
 
-	await cacheSet(key, { label, blurb }, CACHE_TTL.wikipediaSummary);
+	// No blurb nearly always means Wikipedia failed: try again soon.
+	await cacheSet(key, { label, blurb }, blurb ? CACHE_TTL.wikipediaSummary : CACHE_TTL.upstreamError);
 
 	return {
 		code,

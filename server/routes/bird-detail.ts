@@ -11,6 +11,7 @@ import {
 } from '../lib/inaturalist';
 import { stripHtml } from '../lib/html';
 import { resolveWorkerLocale } from '../lib/locales';
+import { userAgent } from '../lib/user-agent';
 import { computeRarityFromObservations } from '../lib/rarity';
 import {
 	fetchWikipediaExtracts,
@@ -32,16 +33,11 @@ export function registerBirdDetailRoute(app: Hono<{ Bindings: Env }>): void {
 	});
 
 	app.post('/bird-detail', async (c) => {
-		// Use the client's Origin header for XC proxy URLs so the browser
-		// resolves /xc/* correctly. Falls back to the Worker's own origin.
-		//
-		// ASSUMPTION (production topology): the client's origin must proxy
-		// /xc/* to this Worker. In dev, Vite's proxy rule handles this. If
-		// in production the client and Worker live on separate origins with
-		// no shared reverse-proxy in front, audio URLs built from the client
-		// origin will 404.
 		const origin =
 			c.req.header('Origin') ?? new URL(c.req.url).origin;
+		// Audio is served by this Worker, so its URLs must use the Worker's own
+		// origin. The WebView's Origin serves no /xc/* route.
+		const workerOrigin = new URL(c.req.url).origin;
 		const requestStartedAt = Date.now();
 
 		let body: BirdDetailRequest;
@@ -61,6 +57,7 @@ export function registerBirdDetailRoute(app: Hono<{ Bindings: Env }>): void {
 		}
 
 		const locale = normalizeLocale(body.locale);
+		const ua = userAgent(c.env.BIRDIE_CONTACT);
 		const hasPosition =
 			typeof body.lat === 'number' &&
 			typeof body.lng === 'number' &&
@@ -102,12 +99,13 @@ export function registerBirdDetailRoute(app: Hono<{ Bindings: Env }>): void {
 			hasPosition && inatTaxonId ?
 				(body.inat?.observations ?? fetchInatObservations(inatTaxonId, lat!, lng!))
 			:	null,
-			fetchWikipediaSummary(scientificName, locale),
-			fetchWikipediaExtracts(scientificName, locale),
+			fetchWikipediaSummary(scientificName, locale, ua),
+			fetchWikipediaExtracts(scientificName, locale, ua),
 			fetchXenoCantoRecordings(
 				scientificName,
 				c.env.XENO_CANTO_API_KEY,
-				origin,
+				workerOrigin,
+				ua,
 			),
 		]);
 
@@ -196,7 +194,7 @@ export function registerBirdDetailRoute(app: Hono<{ Bindings: Env }>): void {
 			null;
 		const iucnInfo =
 			iucnStatus !== null ?
-				await fetchIucnInfo(iucnStatus as IucnCode, locale, redListUrl ?? null).catch(
+				await fetchIucnInfo(iucnStatus as IucnCode, locale, redListUrl ?? null, ua).catch(
 					() => null,
 				)
 			:	null;
@@ -267,10 +265,6 @@ export function registerBirdDetailRoute(app: Hono<{ Bindings: Env }>): void {
 					}
 				:	null,
 		};
-
-		if (hasPosition && !globalTileUrlTemplate) {
-			response.map = null;
-		}
 
 		console.log('[birdie-proxy] POST /bird-detail success', {
 			durationMs: Date.now() - requestStartedAt,

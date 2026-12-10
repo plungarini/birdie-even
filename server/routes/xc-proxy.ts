@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { USER_AGENT } from '../lib/user-agent';
+import { userAgent } from '../lib/user-agent';
 import type { Env } from '../types';
 
 const xcProxy = new Hono<{ Bindings: Env }>();
@@ -47,7 +47,7 @@ xcProxy.get('/audio/:id', async (c) => {
 	const upstreamUrl = `${XC_BASE}/${id}/download`;
 	const upstream = await fetch(upstreamUrl, {
 		headers: {
-			'User-Agent': USER_AGENT,
+			'User-Agent': userAgent(c.env.BIRDIE_CONTACT),
 			...(rangeHeader ? { Range: rangeHeader } : {}),
 		},
 	});
