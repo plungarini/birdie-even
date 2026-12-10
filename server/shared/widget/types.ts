@@ -1,8 +1,6 @@
 // Contract of the Dashboard widget, shared by the Worker, the phone app and the layout generator.
 
 export type WidgetViewId = 'today' | 'life' | 'dawn';
-export type WidgetDaypart = 'day' | 'night';
-export type DaypartPref = 'auto' | WidgetDaypart;
 
 /** Text containers. Card and Expanded each have their own date, footer, body and centred message, sized to the view. */
 export type TextField =
@@ -44,7 +42,6 @@ export type ResponseField = TextField | ImageField | 'blank' | 'park';
 /** Not bound to any container: only the settings preview reads it. */
 export interface WidgetMeta {
 	view: WidgetViewId;
-	daypart: WidgetDaypart;
 	/** Photo credit, shown under the preview. */
 	attribution: string | null;
 	/** True when upstream failed and the last good answer is served. */
@@ -72,7 +69,7 @@ export interface LifeBlob {
 }
 
 /** Query parameters of GET /widget. Each one but `at` is also a manifest config entry of the same name. */
-export type WidgetParam = 'view' | 'p' | 'cell' | 'lang' | 'tz' | 'life' | 'dp';
+export type WidgetParam = 'view' | 'p' | 'cell' | 'lang' | 'tz' | 'life' | 'nf';
 
 /** Bridge storage key behind each parameter. */
 export const WIDGET_STORAGE_KEYS: Record<WidgetParam, string> = {
@@ -86,7 +83,8 @@ export const WIDGET_STORAGE_KEYS: Record<WidgetParam, string> = {
 	tz: 'birdie.widget.tz',
 	/** LifeBlob. */
 	life: 'birdie.widget.life',
-	dp: 'birdie.widget.daypart',
+	/** Notification choices, see notify.ts. Empty while they are off. */
+	nf: 'birdie.widget.notify',
 };
 
 /** Preview only: ISO instant to render instead of now. Not in the manifest. */
@@ -94,3 +92,6 @@ export const PREVIEW_TIME_PARAM = 'at';
 
 export const WIDGET_URL = 'https://birdie-even.plungarini.workers.dev/widget';
 export const WIDGET_INTERVAL_S = 900;
+/** The Even app polls this for notifications; the Worker only does work when one is due. */
+export const NOTIFY_URL = 'https://birdie-even.plungarini.workers.dev/notifications';
+export const NOTIFY_INTERVAL_S = 300;

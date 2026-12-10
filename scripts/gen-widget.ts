@@ -13,6 +13,8 @@ import {
 	IMAGE_SIZES,
 	PARK_IMAGE_SIZE,
 	TEXT_SLOTS,
+	NOTIFY_INTERVAL_S,
+	NOTIFY_URL,
 	WIDGET_INTERVAL_S,
 	WIDGET_LAYOUT,
 	WIDGET_STORAGE_KEYS,
@@ -82,7 +84,7 @@ function fixtureResponse(): WidgetResponse {
 	};
 }
 
-const CONFIG = { view: DEFAULT_VIEW, p: '', cell: '45.5,9', lang: 'en', tz: 'Europe/Rome', life: '', dp: 'auto' };
+const CONFIG = { view: DEFAULT_VIEW, p: '', cell: '45.5,9', lang: 'en', tz: 'Europe/Rome', life: '', nf: '' };
 
 export function buildWidgetFiles() {
 	const fields = containerFields();
@@ -105,6 +107,7 @@ export function buildWidgetFiles() {
 			responseMap: Object.fromEntries(ids.map((f) => [f, `$.${f}`])),
 		},
 		defaultData: { config: CONFIG, response: defaultResponse() },
+		notify: { interval: NOTIFY_INTERVAL_S, endpoint: NOTIFY_URL },
 		bindings: Object.fromEntries(Object.entries(fields).map(([name, f]) => [name, { from: `data.${f}` }])),
 		icon: 'icon.png',
 	};
