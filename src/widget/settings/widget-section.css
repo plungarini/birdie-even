@@ -28,7 +28,7 @@
 
 .birdie-widget__view {
 	display: flex;
-	align-items: flex-start;
+	align-items: center;
 	gap: 0.7rem;
 	border-radius: var(--radius-default);
 	background: var(--color-surface-light);
@@ -37,7 +37,7 @@
 }
 
 .birdie-widget__view input {
-	margin-top: 0.1rem;
+	margin: 0;
 	accent-color: var(--color-accent);
 }
 
@@ -51,4 +51,30 @@
 	justify-content: space-between;
 	gap: 1rem;
 	cursor: pointer;
+}
+
+/* The preview switches: the toolkit's grey-on-grey is faint. The picked option is solid, the others dark text. */
+.birdie-widget__toolbar button {
+	color: var(--color-text);
+	font-weight: 500;
+}
+
+.birdie-widget__toolbar button.bg-surface {
+	background: var(--color-accent);
+	color: var(--color-text-highlight);
+	box-shadow: none;
+}
+
+/* Dropdowns that share one block: the trigger fills lose their own background, a hairline divides them. */
+.birdie-select-group {
+	border-radius: 6px;
+	background: var(--color-surface-lighter);
+}
+
+.birdie-select-group > div > button:first-child {
+	background: transparent;
+}
+
+.birdie-select-group > div + div {
+	border-top: 1px solid rgba(0, 0, 0, 0.14);
 }
