@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useSearchParams } from 'react-router';
 import { getJournalState, subscribeJournal } from '../../journal';
 import { LifeListTab } from './LifeListTab';
 import { SessionsTab } from './SessionsTab';
@@ -11,7 +12,9 @@ function useJournal() {
 
 export function JournalView() {
 	const journal = useJournal();
-	const [tab, setTab] = useState<TabKey>('sessions');
+	const [searchParams] = useSearchParams();
+	// Deep link from Home: /journal?tab=lifelist
+	const [tab, setTab] = useState<TabKey>(searchParams.get('tab') === 'lifelist' ? 'lifelist' : 'sessions');
 	const [toast, setToast] = useState('');
 	const toastTimeoutRef = useRef<number | null>(null);
 
@@ -41,13 +44,13 @@ export function JournalView() {
 	return (
 		<div className="birdie-scroll-panel">
 			<div className="flex flex-col gap-4 pb-6">
-				<div className="birdie-tab-switch flex gap-1 rounded-full border border-border bg-white p-1">
+				<div className="birdie-tab-switch flex gap-1 rounded-[6px] bg-surface p-1">
 					<button
 						type="button"
 						onClick={() => setTab('sessions')}
 						className={[
-							'flex-1 cursor-pointer rounded-full px-3 py-2 text-detail font-medium transition-colors',
-							tab === 'sessions' ? 'bg-accent text-white' : 'text-text-dim hover:text-text',
+							'flex-1 cursor-pointer rounded-[4px] px-3 py-2 text-detail font-medium transition-colors',
+							tab === 'sessions' ? 'bg-accent text-text-highlight' : 'text-text-dim hover:text-text',
 						].join(' ')}
 						aria-pressed={tab === 'sessions'}
 					>
@@ -57,8 +60,8 @@ export function JournalView() {
 						type="button"
 						onClick={() => setTab('lifelist')}
 						className={[
-							'flex-1 cursor-pointer rounded-full px-3 py-2 text-detail font-medium transition-colors',
-							tab === 'lifelist' ? 'bg-accent text-white' : 'text-text-dim hover:text-text',
+							'flex-1 cursor-pointer rounded-[4px] px-3 py-2 text-detail font-medium transition-colors',
+							tab === 'lifelist' ? 'bg-accent text-text-highlight' : 'text-text-dim hover:text-text',
 						].join(' ')}
 						aria-pressed={tab === 'lifelist'}
 					>
