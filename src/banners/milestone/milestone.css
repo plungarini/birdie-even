@@ -1,0 +1,136 @@
+/* Milestone progress: a flat white fill on a glass track. */
+.banner-progress {
+	height: 8px;
+	overflow: hidden;
+	border-radius: 9999px;
+}
+
+.banner-progress__fill {
+	height: 100%;
+	border-radius: 9999px;
+	background: #fff;
+}
+
+/* Milestone card: ring + count and text on one row, avatar stack and a chip in the footer. */
+.milestone-main {
+	display: flex;
+	min-width: 0;
+	flex: none;
+	align-items: center;
+	gap: 0.75rem;
+}
+
+.milestone-ring {
+	position: relative;
+	width: 80px;
+	height: 80px;
+	flex: none;
+}
+
+.milestone-ring > svg {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
+.milestone-count {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 1px;
+}
+
+.milestone-count__n {
+	font-size: 1.875rem;
+	font-weight: 600;
+	line-height: 1;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+/* The ring's inner diameter is 68px (80 minus the 6px stroke twice): scale by digit count. */
+.milestone-count__n--sm {
+	font-size: 1.625rem;
+}
+
+.milestone-count__n--xs {
+	font-size: 1.25rem;
+}
+
+.milestone-count > .banner-credit {
+	white-space: nowrap;
+}
+
+/* Wraps to at most two lines, never pushes the row wider than the card. */
+.milestone-remaining {
+	min-width: 0;
+	flex: 1 1 0;
+	overflow: hidden;
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	line-clamp: 2;
+	text-wrap: balance; /* "3 more to / reach 5,000" instead of an orphaned number */
+	overflow-wrap: anywhere;
+	font-variant-numeric: tabular-nums;
+}
+
+/* Non-interactive chip that may shrink with an ellipsis instead of overflowing. */
+.milestone-chip {
+	min-width: 0;
+	max-width: 100%;
+	flex: 0 1 auto;
+	overflow: hidden;
+	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
+}
+
+.milestone-chip__text {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.milestone-foot {
+	display: flex;
+	min-width: 0;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem;
+	overflow: hidden;
+	margin-top: auto;
+}
+
+.milestone-stack {
+	display: flex;
+	flex: none;
+	align-items: center;
+	/* Newest first on the left. Stacking is plain DOM order: each avatar paints over the one before it
+	   (the usual avatar-stack look), so no z-index is needed. */
+	flex-direction: row;
+}
+
+.milestone-avatar {
+	position: relative;
+	display: flex;
+	width: 32px;
+	height: 32px;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	overflow: hidden;
+	/* Opaque on purpose: a translucent border or fill lets the avatar underneath show through. */
+	border: 2px solid #fff;
+	border-radius: 9999px;
+	background: #2e6652;
+	color: #fff;
+}
+
+.milestone-avatar + .milestone-avatar {
+	margin-left: -4px;
+}
+

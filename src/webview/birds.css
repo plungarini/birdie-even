@@ -1,0 +1,305 @@
+/* Bird rows */
+.bird-list {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.bird-row {
+	position: relative;
+	box-sizing: border-box;
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	height: 5rem;
+	padding: 0 0.7rem 0 5.7rem;
+	overflow: hidden;
+	background: var(--color-surface);
+	content-visibility: auto;
+	contain-intrinsic-size: auto 5rem;
+}
+
+.bird-row + .bird-row {
+	border-top: 1px solid var(--color-border);
+}
+
+.bird-row__photo {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: 0;
+	width: 5rem;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border-right: 1px solid var(--color-border);
+	background: var(--color-surface-lighter);
+	color: var(--color-text-dim);
+}
+
+.bird-row__photo img {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+/* Frosted marks along the bottom-left of the photo, side by side. */
+.bird-row__marks {
+	position: absolute;
+	bottom: 0.3rem;
+	left: 0.3rem;
+	display: flex;
+	gap: 0.2rem;
+	pointer-events: none;
+}
+
+.bird-row__new,
+.bird-row__botd {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	height: 1.15rem;
+	border: 1px solid rgba(255, 255, 255, 0.18);
+	border-radius: 6px;
+	background: rgba(0, 0, 0, 0.45);
+	color: #fff;
+	-webkit-backdrop-filter: blur(12px) saturate(1.3);
+	backdrop-filter: blur(12px) saturate(1.3);
+}
+
+.bird-row__new {
+	padding: 0 0.3rem;
+	font-size: 0.6rem;
+	font-weight: 700;
+	letter-spacing: 0.05em;
+	line-height: 1;
+}
+
+.bird-row__botd {
+	width: 1.15rem;
+}
+
+.bird-row__name,
+.bird-row__sci {
+	margin: 0;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+.bird-row__name {
+	color: var(--color-text);
+	font-size: 0.95rem;
+	font-weight: 500;
+	line-height: 1.2rem;
+}
+
+.bird-row__sci {
+	color: var(--color-text-dim);
+	font-size: 0.75rem;
+	font-style: italic;
+	line-height: 0.95rem;
+}
+
+.bird-row__meta {
+	display: flex;
+	align-items: center;
+	gap: 0.35rem;
+	height: 1.25rem;
+	margin-top: 0.3rem;
+	min-width: 0;
+	color: var(--color-text-dim);
+	font-size: 0.72rem;
+	line-height: 1;
+	white-space: nowrap;
+}
+
+/* Covers the whole row so the tap target is a real button. */
+.bird-row__hit {
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	cursor: pointer;
+	background: transparent;
+}
+
+.bird-row__hit:active {
+	background: var(--color-accent-alpha);
+}
+
+.bird-row__hit:focus-visible {
+	outline: 2px solid var(--color-text-dim);
+	outline-offset: -2px;
+}
+
+.bird-row__copy {
+	position: relative;
+	z-index: 2;
+	width: 1.9rem;
+	height: 1.9rem;
+}
+
+/* A new detection briefly outlines its row. */
+.bird-row--blimp::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	box-shadow: inset 0 0 0 2px var(--color-text-dim);
+	opacity: 0;
+	animation: bird-row-blimp 0.9s ease-in-out 3;
+}
+
+@keyframes bird-row-blimp {
+	40% {
+		opacity: 0.6;
+	}
+}
+
+/* Rarity badges */
+.rarity-badge {
+	position: relative;
+	isolation: isolate;
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 0.25rem;
+	overflow: hidden;
+	border-radius: 9999px;
+	font-weight: 700;
+	line-height: 1;
+	white-space: nowrap;
+	text-transform: none;
+}
+
+.rarity-badge > * {
+	position: relative;
+	z-index: 1;
+}
+
+.rarity-badge--sm {
+	height: 1.15rem;
+	padding: 0 0.45rem 0 0.35rem;
+	font-size: 0.66rem;
+}
+
+.rarity-badge--sm svg {
+	width: 0.65rem;
+	height: 0.65rem;
+}
+
+.rarity-badge--md {
+	height: 1.65rem;
+	padding: 0 0.7rem 0 0.55rem;
+	font-size: 0.78rem;
+}
+
+.rarity-badge--md svg {
+	width: 0.85rem;
+	height: 0.85rem;
+}
+
+.rarity-badge--very_common {
+	background: linear-gradient(135deg, #f2f2f2, #e2e2e2);
+	color: #4a4a4a;
+}
+
+.rarity-badge--common {
+	background: linear-gradient(135deg, #e4f6e6, #c3e9c9);
+	color: #185223;
+}
+
+.rarity-badge--uncommon {
+	background: linear-gradient(135deg, #1d68c9, #154c99);
+	color: #fff;
+	box-shadow: 0 0 5px rgba(31, 111, 214, 0.45);
+}
+
+.rarity-badge--rare {
+	background: linear-gradient(135deg, #6d28d9, #4c1d95);
+	color: #fff;
+	box-shadow: 0 0 7px rgba(109, 40, 217, 0.6);
+}
+
+.rarity-badge--legendary {
+	background: linear-gradient(135deg, #ffe27a, #f5a300 55%, #ffc933);
+	color: #3d2600;
+	box-shadow:
+		0 0 8px rgba(245, 163, 0, 0.75),
+		inset 0 0 0 1px rgba(255, 255, 255, 0.6);
+}
+
+/* Sheen sweeping behind the label, so it never washes out the text. */
+.rarity-badge--rare::after,
+.rarity-badge--legendary::after {
+	content: '';
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: 0;
+	width: 45%;
+	background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.22), transparent);
+	transform: translateX(-120%);
+	animation: rarity-shimmer 3.2s ease-in-out infinite;
+}
+
+.rarity-badge--legendary::after {
+	background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.75), transparent);
+	animation-duration: 2.6s;
+}
+
+@keyframes rarity-shimmer {
+	0%,
+	45% {
+		transform: translateX(-120%);
+	}
+	100% {
+		transform: translateX(260%);
+	}
+}
+
+/* Points burst, centred on the value in the Points stat cell. */
+.points-burst {
+	position: absolute;
+	top: 2.4rem;
+	left: 2.2rem;
+	z-index: 5;
+	width: 120px;
+	height: 100px;
+	margin: -50px 0 0 -60px;
+	overflow: visible;
+	pointer-events: none;
+}
+
+.points-burst__particle {
+	opacity: 0;
+	animation: points-burst 0.85s cubic-bezier(0.15, 0.7, 0.35, 1) forwards;
+}
+
+@keyframes points-burst {
+	0% {
+		transform: translate(0, 0) scale(0.4);
+		opacity: 1;
+	}
+	65% {
+		opacity: 1;
+	}
+	100% {
+		transform: translate(var(--dx), var(--dy)) scale(1);
+		opacity: 0;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.bird-row--blimp::after,
+	.rarity-badge::after {
+		animation: none;
+	}
+
+	.points-burst {
+		display: none;
+	}
+}
