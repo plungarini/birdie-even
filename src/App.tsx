@@ -1,7 +1,10 @@
-import { allIcons } from 'even-toolkit/web';
+import { AppShell, NavHeader, allIcons } from 'even-toolkit/web';
 import React from 'react';
-import { Outlet, Route, Routes, useLocation, useNavigate } from 'react-router';
+import { Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router';
+import { useDebugMode } from './useDebugMode';
+import { DebugView } from './webview/DebugView';
 import { HomeView } from './webview/HomeView';
+import { PointsOverlay } from './webview/PointsOverlay';
 import { JournalView } from './webview/journal/JournalView';
 import { SettingsView } from './webview/SettingsView';
 
@@ -12,17 +15,13 @@ const IcHomeActive = allIcons['menu-home-highlighted'] as SvgIcon;
 const IcGear = allIcons['menu-gear'] as SvgIcon;
 const IcGearActive = allIcons['menu-gear-highlighted'] as SvgIcon;
 const IcFeatStudy = allIcons['feat-study'];
+const IcChecklist = allIcons['edit-checklist'] as SvgIcon;
 
 const PAGE_TITLES: Record<string, string> = {
 	'/': 'Home',
 	'/journal': 'Journal',
+	'/debug': 'Debug',
 	'/settings': 'Settings',
-};
-
-const PAGE_SUBTITLES: Record<string, string> = {
-	'/': 'Bird recognition companion',
-	'/journal': 'Sessions and life list',
-	'/settings': 'Preferences, location, and diagnostics',
 };
 
 interface TabDef {
@@ -30,6 +29,8 @@ interface TabDef {
 	Icon: SvgIcon;
 	IconActive: SvgIcon;
 }
+
+const DEBUG_TAB: TabDef = { path: '/debug', Icon: IcChecklist, IconActive: IcChecklist };
 
 const TABS: TabDef[] = [
 	{ path: '/', Icon: IcHome, IconActive: IcHomeActive },
@@ -43,14 +44,14 @@ const TABS: TabDef[] = [
 	{ path: '/settings', Icon: IcGear, IconActive: IcGearActive },
 ];
 
-function BottomNav() {
+function BottomNav({ tabs }: { tabs: TabDef[] }) {
 	const location = useLocation();
 	const navigate = useNavigate();
 	const active = location.pathname;
 
 	return (
-		<nav className='birdie-bottom-nav'>
-			{TABS.map((tab) => {
+		<nav className='flex items-stretch border-t border-border bg-surface px-2 pt-1 pb-[max(env(safe-area-inset-bottom),0.5rem)]'>
+			{tabs.map((tab) => {
 				const isActive = active === tab.path;
 				const TabIcon = isActive ? tab.IconActive : tab.Icon;
 				return (
@@ -59,10 +60,11 @@ function BottomNav() {
 						type='button'
 						onClick={() => navigate(tab.path, { replace: true })}
 						className={[
-							'flex-1 flex flex-col items-center justify-center py-2 cursor-pointer transition-colors',
+							'flex-1 flex flex-col items-center justify-center gap-1 py-2 cursor-pointer transition-colors',
 							isActive ? 'text-accent' : 'text-text-dim hover:text-text',
 						].join(' ')}
 						aria-current={isActive ? 'page' : undefined}
+						aria-label={PAGE_TITLES[tab.path]}
 					>
 						<TabIcon width={35} height={35} />
 					</button>
@@ -74,43 +76,24 @@ function BottomNav() {
 
 function Layout() {
 	const location = useLocation();
-	const title = PAGE_TITLES[location.pathname] ?? 'Home';
-	const subtitle =
-		PAGE_SUBTITLES[location.pathname] ?? 'Bird recognition companion';
+	const title = PAGE_TITLES[location.pathname] ?? 'Birdie';
+	// The Debug tab only exists in dev builds or once switched on in Settings.
+	const debug = useDebugMode();
+	const tabs = debug ? [...TABS.slice(0, 2), DEBUG_TAB, TABS[2]] : TABS;
 	return (
-		<div className='birdie-app-shell'>
-			<div
-				className='birdie-app-shell__ornament birdie-app-shell__ornament--top'
-				aria-hidden
-			/>
-			<div
-				className='birdie-app-shell__ornament birdie-app-shell__ornament--bottom'
-				aria-hidden
-			/>
-
-			<div className='relative mx-auto flex h-full max-w-md flex-col overflow-hidden'>
-				<div className='shrink-0 px-3 pt-3'>
-					<div className='birdie-shell-panel'>
-						<div className='birdie-header'>
-							<div className='min-w-0'>
-								<p className='birdie-header__eyebrow'>Birdie</p>
-								<div className='birdie-header__row'>
-									<h1 className='birdie-header__title'>{title}</h1>
-								</div>
-								<p className='birdie-header__subtitle'>{subtitle}</p>
-							</div>
-						</div>
-					</div>
-				</div>
-				<main className='min-h-0 flex-1 overflow-hidden px-3 pt-3'>
-					<Outlet />
-				</main>
-				<div className='shrink-0 px-3 pb-3 pt-2'>
-					<BottomNav />
-				</div>
-			</div>
-		</div>
+		<AppShell
+			header={<NavHeader title={title} />}
+			footer={<BottomNav tabs={tabs} />}
+			className='max-w-md mx-auto'
+		>
+			<Outlet />
+			<PointsOverlay />
+		</AppShell>
 	);
+}
+
+function DebugGate() {
+	return useDebugMode() ? <DebugView /> : <Navigate to='/settings' replace />;
 }
 
 export default function App() {
@@ -120,6 +103,7 @@ export default function App() {
 				<Route index element={<HomeView />} />
 				<Route path='journal' element={<JournalView />} />
 				<Route path='settings' element={<SettingsView />} />
+				<Route path='debug' element={<DebugGate />} />
 			</Route>
 		</Routes>
 	);

@@ -25,7 +25,7 @@ export function SessionsTab({ onToast }: { onToast: (msg: string) => void }) {
 		let cancelled = false;
 		setLoading(true);
 		(async () => {
-			const results = await Promise.all(index.sessionIds.map((id) => loadSession(id)));
+			const results = await Promise.all(index.sessionIds.map((id) => loadSession(id).catch(() => null)));
 			if (cancelled) return;
 			setSessions(results.filter((s): s is JournalSession => s !== null));
 			setLoading(false);
@@ -41,7 +41,7 @@ export function SessionsTab({ onToast }: { onToast: (msg: string) => void }) {
 
 	if (sessions.length === 0) {
 		return (
-			<div className="rounded-[18px] border border-dashed border-border bg-white px-4 py-6">
+			<div className="rounded-[6px] bg-surface px-4 py-6">
 				<p className="text-normal-title text-text">No sessions yet</p>
 				<p className="mt-1 text-normal-body text-text-dim">
 					Start a listening session from the Home tab. Sessions with at least one bird are saved here automatically.

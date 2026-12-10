@@ -9,6 +9,7 @@ export {
 	commitSession,
 	deleteSession,
 	clearJournal,
+	recordEmptySession,
 } from './repository';
-export { beginSession, endSession, recordDetections, isSessionActive } from './recorder';
+export { beginSession, endSession, recordDetections, isSessionActive, isInSessionDraft } from './recorder';
 export { requestCurrentLocation } from './geolocation';

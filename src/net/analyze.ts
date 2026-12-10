@@ -7,7 +7,8 @@ import {
 	type EnrichedDetection,
 } from './types';
 
-const TIMEOUT_MS = 15_000;
+// Above the worker's worst case (15 s BirdNET + 5 s enrichment), plus the upload.
+const TIMEOUT_MS = 25_000;
 
 export async function analyze(wavBlob: Blob, preferences: AnalyzeRequestPreferences): Promise<EnrichedDetection[]> {
   const form = new FormData();
@@ -25,35 +26,25 @@ export async function analyze(wavBlob: Blob, preferences: AnalyzeRequestPreferen
       signal: controller.signal,
     });
   } catch (err) {
+    console.warn('[birdie] analyze fetch failed', config.analyzeUrl, err);
     const msg =
       err instanceof DOMException && err.name === 'AbortError'
-        ? `request timed out after ${TIMEOUT_MS / 1000}s`
-        : err instanceof Error
-          ? err.message
-          : String(err);
-    throw new AnalyzeError(
-      `fetch to ${config.analyzeUrl} failed: ${msg}. Check the local server, Vite proxy, network access, or CORS.`,
-      undefined,
-      'fetch',
-    );
+        ? 'Bird analysis timed out.'
+        : navigator.onLine === false
+          ? "You're offline."
+          : "Can't reach the bird analysis server.";
+    throw new AnalyzeError(msg, undefined, 'fetch');
   } finally {
     clearTimeout(timer);
   }
 
   if (!res.ok) {
-    let message = `HTTP ${res.status}`;
-    const clone = res.clone();
-    try {
-      const maybeJson = (await clone.json()) as Partial<AnalyzeResponse> & { error?: string };
-      if (maybeJson.error) message = maybeJson.error;
-    } catch {
-      try {
-        const text = await res.text();
-        if (text.trim()) message = `${message}: ${text.trim()}`;
-      } catch {
-        // ignore
-      }
-    }
+    // The body is for the log; the screen and the HUD get a short message.
+    console.warn('[birdie] analyze http', res.status, await res.text().catch(() => ''));
+    const message =
+      res.status === 429
+        ? 'Too many requests. Try again in a minute.'
+        : `Bird analysis is unavailable (HTTP ${res.status}).`;
     throw new AnalyzeError(message, res.status, 'http');
   }
 

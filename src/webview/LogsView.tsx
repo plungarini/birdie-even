@@ -66,7 +66,7 @@ function LogItem({ log }: { log: LogEntry }) {
       </button>
       {expanded && hasDetails && (
         <div className="px-3 pb-3">
-          <pre className="text-[10px] font-mono text-text-dim bg-black/5 p-3 rounded-[12px] overflow-x-auto whitespace-pre-wrap">
+          <pre className="text-[10px] font-mono text-text-dim bg-surface-light p-3 rounded-[6px] overflow-x-auto whitespace-pre-wrap">
             {formatDetails(log.details!)}
           </pre>
         </div>
@@ -181,7 +181,7 @@ export function LogsPanel() {
       <Card padding="none" className="birdie-surface-card overflow-hidden">
         {filteredLogs.length === 0 ? (
           <div className="birdie-card-body flex min-h-[180px] flex-col items-center justify-center gap-4 text-center">
-            <div className="flex size-14 items-center justify-center rounded-[18px] border border-dashed border-border bg-white/65">
+            <div className="flex size-14 items-center justify-center rounded-[6px] bg-surface-light">
               <IcChecklist width={30} height={30} className="text-text-dim" />
             </div>
             <div className="space-y-2">

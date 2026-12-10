@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { imgErrorHide } from './shared';
+import { useBrokenImages } from '../useBrokenImages';
 
 interface Photo {
 	url: string;
@@ -50,6 +50,8 @@ export function LightboxViewer({
 
 	// Reset zoom/pan when changing photo
 	const navigate = (delta: number) => {
+		// Same photo: `onLoad` would not fire again and the spinner would stay.
+		if (delta === 0 || photos.length < 2) return;
 		setIndex((i) => (i + delta + photos.length) % photos.length);
 		setScale(1);
 		setOffset({ x: 0, y: 0 });
@@ -148,6 +150,9 @@ export function LightboxViewer({
 
 	const isOpen = visible && !closing;
 	const photo = photos[index];
+	// Large file first, then the thumbnail, then a message.
+	const [broken, markBroken] = useBrokenImages();
+	const src = [photo.largeUrl, photo.url].find((url) => url && !broken.has(url)) ?? null;
 
 	return createPortal(
 		<div className='fixed inset-0 z-[9999] flex flex-col'>
@@ -186,7 +191,7 @@ export function LightboxViewer({
 				onMouseLeave={onMouseUp}
 			>
 				{/* Low-res placeholder shown blurred while large loads */}
-				{!loaded && (
+				{!loaded && src && (
 					<img
 						key={`${photo.url}-thumb`}
 						src={photo.url}
@@ -197,12 +202,14 @@ export function LightboxViewer({
 					/>
 				)}
 
-				<img
+				{!src && <p className='text-sm text-white/60'>Photo unavailable</p>}
+
+				{src && <img
 					ref={imgRef}
-					key={photo.url}
-					src={photo.largeUrl ?? photo.url}
+					key={src}
+					src={src}
 					alt=''
-					onError={imgErrorHide}
+					onError={() => markBroken(src)}
 					onLoad={() => setLoaded(true)}
 					onClick={onImgClick}
 					className={`relative max-h-full max-w-full select-none object-contain transition-opacity duration-200 ${loaded ? 'opacity-100' : 'opacity-0'}`}
@@ -213,10 +220,10 @@ export function LightboxViewer({
 						userSelect: 'none',
 					}}
 					draggable={false}
-				/>
+				/>}
 
 				{/* Spinner while loading */}
-				{!loaded && (
+				{!loaded && src && (
 					<div className='pointer-events-none absolute inset-0 flex items-center justify-center'>
 						<div className='size-10 animate-spin rounded-full border-2 border-white/20 border-t-white' />
 					</div>
@@ -248,7 +255,7 @@ export function LightboxViewer({
 			{/* Attribution */}
 			{photo.attribution && (
 				<div
-					className={`relative z-10 px-4 py-2 text-center text-xs text-white/40 transition-opacity duration-[300ms] ease-in-out ${isOpen ? 'opacity-100' : 'opacity-0'}`}
+					className={`relative z-10 px-4 py-2 text-center text-xs text-white/70 transition-opacity duration-[300ms] ease-in-out ${isOpen ? 'opacity-100' : 'opacity-0'}`}
 				>
 					{photo.attribution}
 				</div>

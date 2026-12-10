@@ -22,6 +22,9 @@ export interface BirdiePreferences {
 	locale: SupportedBirdieLocale;
 	keepEmptySessions: boolean;
 	sessionShowCity: boolean;
+	debugMode: boolean;
+	/** The Home "Set your location" card was hidden with "Don't show again". */
+	locationPromptDismissed: boolean;
 }
 
 export interface BirdiePreferencesState {
@@ -46,6 +49,8 @@ const STORAGE_KEYS = {
 	locale: 'birdie.preferences.locale',
 	keepEmptySessions: 'birdie.preferences.keepEmptySessions',
 	sessionShowCity: 'birdie.preferences.sessionShowCity',
+	debugMode: 'birdie.preferences.debugMode',
+	locationPromptDismissed: 'birdie.preferences.locationPromptDismissed',
 } satisfies Record<keyof BirdiePreferences, string>;
 
 export const preferenceRanges = Object.freeze({
@@ -71,6 +76,8 @@ export const defaultBirdiePreferences: BirdiePreferences = Object.freeze({
 	locale: 'en_us',
 	keepEmptySessions: false,
 	sessionShowCity: true,
+	debugMode: false,
+	locationPromptDismissed: false,
 });
 
 let bridge: EvenAppBridge | null = null;
@@ -178,6 +185,10 @@ function sanitizePreferences(
 		sessionShowCity: Boolean(
 			input.sessionShowCity ?? defaultBirdiePreferences.sessionShowCity,
 		),
+		debugMode: Boolean(input.debugMode ?? defaultBirdiePreferences.debugMode),
+		locationPromptDismissed: Boolean(
+			input.locationPromptDismissed ?? defaultBirdiePreferences.locationPromptDismissed,
+		),
 	};
 }
 
@@ -192,6 +203,8 @@ function parseStoredValue<K extends keyof BirdiePreferences>(
 		case 'returnAllDetections':
 		case 'keepEmptySessions':
 		case 'sessionShowCity':
+		case 'debugMode':
+		case 'locationPromptDismissed':
 			return (raw === 'true') as BirdiePreferences[K];
 		case 'locationLat':
 		case 'locationLon': {
@@ -313,6 +326,15 @@ export function updateBirdiePreferences(
 ): void {
 	const previous = state.values;
 	const next = sanitizePreferences({ ...previous, ...patch });
+	// Saving a place brings the Home "Set your location" card's reminder back to its default.
+	if (
+		patch.locationPromptDismissed === undefined &&
+		next.locationLat !== null &&
+		next.locationLon !== null &&
+		(previous.locationLat === null || previous.locationLon === null)
+	) {
+		next.locationPromptDismissed = false;
+	}
 	const changedKeys = (
 		Object.keys(STORAGE_KEYS) as Array<keyof BirdiePreferences>
 	).filter((key) => previous[key] !== next[key]);

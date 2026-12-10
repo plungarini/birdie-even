@@ -3,14 +3,14 @@ import type { BirdDetail, IucnStatus } from '../../net/detail-types';
 
 // Severity colors aligned with the server's IUCN_SEVERITY_ORDER (LC, NT, VU, EN, CR, EW, EX, DD).
 const SCALE_COLORS = [
-	'bg-teal-500', // LC
-	'bg-lime-500', // NT
-	'bg-amber-500', // VU
-	'bg-orange-500', // EN
-	'bg-red-500', // CR
-	'bg-red-700', // EW
-	'bg-stone-800', // EX
-	'bg-gray-400', // DD
+	'bg-text-dim', // LC
+	'bg-text-dim', // NT
+	'bg-accent-warning', // VU
+	'bg-negative', // EN
+	'bg-negative', // CR
+	'bg-negative', // EW
+	'bg-text', // EX
+	'bg-text-muted', // DD
 ];
 
 const SCALE_LABELS: IucnStatus[] = ['LC', 'NT', 'VU', 'EN', 'CR', 'EW', 'EX'];
@@ -35,7 +35,7 @@ export function ConservationSection({ detail }: { detail: BirdDetail }) {
 					<div className='flex flex-col gap-3'>
 						<div className='flex items-baseline gap-2'>
 							<span
-								className={`inline-block h-3 w-3 rounded-full ${SCALE_COLORS[info.severityIndex] ?? 'bg-gray-400'}`}
+								className={`inline-block h-3 w-3 rounded-full ${SCALE_COLORS[info.severityIndex] ?? 'bg-text-muted'}`}
 								aria-hidden
 							/>
 							<p className='text-normal-title text-text'>{info.label}</p>
@@ -51,10 +51,10 @@ export function ConservationSection({ detail }: { detail: BirdDetail }) {
 									return (
 										<div key={code} className='flex flex-1 flex-col items-center gap-1'>
 											<div
-												className={`h-2 w-full rounded-full ${isActive ? baseColor : 'bg-border/40'}`}
+												className={`h-2 w-full rounded-full ${isActive ? baseColor : 'bg-surface-lighter'}`}
 											/>
 											<span
-												className={`text-[10px] leading-none ${isActive ? 'font-semibold text-text' : 'text-text-dim'}`}
+												className={`text-[0.7rem] leading-none ${isActive ? 'font-semibold text-text' : 'text-text-dim'}`}
 											>
 												{code}
 											</span>
@@ -73,7 +73,7 @@ export function ConservationSection({ detail }: { detail: BirdDetail }) {
 				{!info && c.iucnStatus && (
 					<div className='flex items-baseline gap-2'>
 						<span
-							className='inline-block h-3 w-3 rounded-full bg-gray-400'
+							className='inline-block h-3 w-3 rounded-full bg-text-muted'
 							aria-hidden
 						/>
 						<p className='text-normal-title text-text'>IUCN: {c.iucnStatus}</p>

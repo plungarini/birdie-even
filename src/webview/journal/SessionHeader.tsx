@@ -1,7 +1,9 @@
-import { allIcons, Badge } from 'even-toolkit/web';
-import { useEffect, useState } from 'react';
+import { allIcons } from 'even-toolkit/web';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { JournalSession } from '../../journal';
-import { getBirdiePreferences } from '../../preferences';
+import { toIntlLocale } from '../../place';
+import { formatCompactNumber } from '../../points/format';
+import { getBirdiePreferences, subscribePreferences } from '../../preferences';
 import { fetchCity } from '../../net/reverse-geocode';
 import { formatLocalizedDateTime } from '../utils';
 
@@ -9,8 +11,8 @@ const IcChevronUp = allIcons['guide-chevron-small-drill-up'];
 
 function formatLocationLabel(session: JournalSession, city?: string | null): string {
 	if (session.location) {
-		if (city) return `📍 ${city}`;
-		return `📍 ${session.location.lat.toFixed(2)}°, ${session.location.lon.toFixed(2)}°`;
+		if (city) return city;
+		return `${session.location.lat.toFixed(2)}°, ${session.location.lon.toFixed(2)}°`;
 	}
 	switch (session.locationStatus) {
 		case 'denied':
@@ -55,6 +57,8 @@ export function SessionHeader({
 	showCity?: boolean;
 }) {
 	const [city, setCity] = useState<string | null>(null);
+	const { locale } = useSyncExternalStore(subscribePreferences, getBirdiePreferences, getBirdiePreferences);
+	const points = session.points?.total ?? 0;
 
 	useEffect(() => {
 		if (!showCity || !session.location) return;
@@ -64,7 +68,7 @@ export function SessionHeader({
 			if (!cancelled) setCity(resolved);
 		});
 		return () => { cancelled = true; };
-	}, [showCity, session.location]);
+	}, [showCity, session.location, locale]);
 
 	const count = session.detections.length;
 	const duration =
@@ -74,34 +78,27 @@ export function SessionHeader({
 	const formattedDuration = formatDuration(duration);
 
 	return (
-		<div className='flex w-full items-end justify-between gap-3 relative'>
+		<div className='flex w-full items-center gap-3'>
 			<div className='min-w-0 flex-1'>
-				<div className='flex flex-row gap-2 items-center justify-between'>
-					<p className='text-normal-title text-text'>
-						{formatLocalizedDateTime(session.startedAt)}
-					</p>
-
-					<p className='text-normal-title text-text-muted'>
-						{formattedDuration}
-					</p>
-				</div>
-				<div className='mt-1 flex flex-wrap items-center gap-2'>
-					<Badge variant='neutral' className='birdie-chip'>
+				<p className='truncate text-normal-title text-text'>
+					{formatLocalizedDateTime(session.startedAt)}
+				</p>
+				<p className='mt-1 flex items-center gap-1 whitespace-nowrap text-detail tabular-nums text-text-dim'>
+					<span className='truncate'>
 						{formatLocationLabel(session, showCity ? city : null)}
-					</Badge>
-					<Badge
-						variant={count > 0 ? 'positive' : 'neutral'}
-						className='birdie-chip'
-					>
-						{count === 0 ?
-							'No birds'
-						:	`${count} bird${count === 1 ? '' : 's'}`}
-					</Badge>
-				</div>
+					</span>
+					<span className='flex-none'>
+						{' · '}
+						{formattedDuration}
+						{' · '}
+						{count === 0 ? 'No birds' : `${count} bird${count === 1 ? '' : 's'}`}
+						{points > 0 && ` · +${formatCompactNumber(points, toIntlLocale(locale))} pts`}
+					</span>
+				</p>
 			</div>
 			<span
 				aria-hidden
-				className={`mt-1 absolute bottom-0 right-0 text-text transition-transform duration-200 ${expanded ? 'rotate-180' : 'rotate-90'}`}
+				className={`flex-none text-text-dim transition-transform duration-200 ${expanded ? 'rotate-180' : 'rotate-90'}`}
 			>
 				<IcChevronUp width={16} height={16} />
 			</span>

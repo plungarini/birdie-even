@@ -1,5 +1,6 @@
 import { Button, Card } from 'even-toolkit/web';
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useSearchParams } from 'react-router';
 import appManifest from '../../app.json';
 import { config } from '../config';
 import { clearJournal, getJournalState, requestCurrentLocation, subscribeJournal } from '../journal';
@@ -12,12 +13,7 @@ import {
   subscribePreferences,
   updateBirdiePreferences,
 } from '../preferences';
-import { birdieStore } from '../store';
-import { LogsPanel } from './LogsView';
-
-function useStore() {
-  return useSyncExternalStore(birdieStore.subscribe, birdieStore.getState, birdieStore.getState);
-}
+import { WidgetSection } from '../widget/settings';
 
 function usePreferencesState() {
   return useSyncExternalStore(subscribePreferences, getPreferencesState, getPreferencesState);
@@ -81,15 +77,20 @@ function PreferenceSlider({
 }
 
 export function SettingsView() {
-  const state = useStore();
   const { values: preferences } = usePreferencesState();
   const journal = useJournal();
-  const diagnostics = state.diagnostics;
   const [journalStatus, setJournalStatus] = useState<string | null>(null);
   const [localeOptions, setLocaleOptions] = useState<string[]>(['en_us']);
   const [locationStatus, setLocationStatus] = useState<string | null>(null);
   const [latInput, setLatInput] = useState(preferences.locationLat?.toFixed(6) ?? '');
   const [lonInput, setLonInput] = useState(preferences.locationLon?.toFixed(6) ?? '');
+
+  // Deep link from the Home banner: /settings?section=location
+  const [searchParams] = useSearchParams();
+  const locationRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (searchParams.get('section') === 'location') locationRef.current?.scrollIntoView({ block: 'start' });
+  }, [searchParams]);
 
   useEffect(() => {
     setLatInput(preferences.locationLat?.toFixed(6) ?? '');
@@ -120,13 +121,6 @@ export function SettingsView() {
       cancelled = true;
     };
   }, []);
-
-  const lastCaptureLabel = diagnostics.lastCaptureStartedAt
-    ? new Date(diagnostics.lastCaptureStartedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-    : 'Never';
-  const lastPacketLabel = diagnostics.lastAudioPacketAt
-    ? new Date(diagnostics.lastAudioPacketAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-    : 'No packets';
 
   async function handleRequestLocation() {
     setLocationStatus('Requesting current location…');
@@ -256,7 +250,7 @@ export function SettingsView() {
           </Card>
         </section>
 
-        <section className="flex flex-col gap-3">
+        <section ref={locationRef} className="flex flex-col gap-3">
           <p className="birdie-section-title">Location</p>
           <Card padding="none" className="birdie-surface-card">
             <div className="birdie-card-body flex flex-col gap-4">
@@ -313,6 +307,18 @@ export function SettingsView() {
                   />
                 </label>
               </div>
+              {preferences.locationPromptDismissed ?
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <p className="text-detail text-text-dim">Home location reminder is hidden</p>
+                  <Button
+                    variant="default"
+                    onClick={() => updateBirdiePreferences({ locationPromptDismissed: false })}
+                    className="birdie-quiet-button"
+                  >
+                    Show again
+                  </Button>
+                </div>
+              : null}
               <p className="text-detail text-text-dim">
                 {locationStatus ?? 'Location is optional. Birdie will still analyze clips when coordinates are unset.'}
               </p>
@@ -345,6 +351,7 @@ export function SettingsView() {
           </Card>
         </section>
 
+        <WidgetSection />
         <section className="flex flex-col gap-3">
           <p className="birdie-section-title">Journal</p>
           <Card padding="none" className="birdie-surface-card">
@@ -413,46 +420,40 @@ export function SettingsView() {
           </Card>
         </section>
 
-        {import.meta.env.DEV && (<section className="flex flex-col gap-3">
-          <p className="birdie-section-title">Diagnostics</p>
+        <section className="flex flex-col gap-3">
+          <p className="birdie-section-title">Troubleshooting</p>
           <Card padding="none" className="birdie-surface-card">
-            <div className="birdie-card-body grid gap-4 sm:grid-cols-2">
-              <div>
-                <p className="text-detail uppercase tracking-[0.18em] text-text-dim">Last error</p>
-                <p className="mt-2 text-normal-body text-text">
-                  {state.lastError ?? 'No recent BirdNET or network errors.'}
-                </p>
-              </div>
-              <div>
-                <p className="text-detail uppercase tracking-[0.18em] text-text-dim">Analyze status</p>
-                <p className="mt-2 text-normal-body text-text">
-                  {diagnostics.lastAnalyzeStatus ?? 'Waiting for first capture.'}
-                </p>
-              </div>
-              <div>
-                <p className="text-detail uppercase tracking-[0.18em] text-text-dim">Capture started</p>
-                <p className="mt-2 text-normal-body text-text">{lastCaptureLabel}</p>
-              </div>
-              <div>
-                <p className="text-detail uppercase tracking-[0.18em] text-text-dim">Last audio packet</p>
-                <p className="mt-2 text-normal-body text-text">{lastPacketLabel}</p>
-              </div>
-              <div>
-                <p className="text-detail uppercase tracking-[0.18em] text-text-dim">Last flush size</p>
-                <p className="mt-2 text-normal-body text-text">
-                  {diagnostics.lastFlushBytes !== null ? `${diagnostics.lastFlushBytes} B` : 'No flush yet'}
-                </p>
-              </div>
-              <div>
-                <p className="text-detail uppercase tracking-[0.18em] text-text-dim">Capture issue</p>
-                <p className="mt-2 text-normal-body text-text">
-                  {diagnostics.lastCaptureError ?? 'No microphone errors recorded.'}
-                </p>
-              </div>
+            <div className="birdie-card-body">
+              <label className="flex cursor-pointer items-start justify-between gap-4">
+                <div className="min-w-0">
+                  <p className="birdie-setting-label">Debug mode</p>
+                  <p className="birdie-setting-help">
+                    Adds a Debug tab with diagnostics and the app's activity log. Only needed when something is not working.
+                  </p>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={preferences.debugMode}
+                  onChange={(event) => updateBirdiePreferences({ debugMode: event.currentTarget.checked })}
+                  className="birdie-checkbox mt-1 cursor-pointer"
+                />
+              </label>
             </div>
           </Card>
-          <LogsPanel />
-        </section>)}
+        </section>
+
+        <section className="flex flex-col gap-1.5">
+          <p className="birdie-section-title">Data &amp; credits</p>
+          <ul className="m-0 list-none p-0 text-detail leading-relaxed text-text/75">
+            <li>Bird identification: BirdNET (K. Lisa Yang Center for Conservation Bioacoustics and Chemnitz University of Technology), CC BY-NC-SA 4.0</li>
+            <li>Weather: Open-Meteo, CC BY 4.0</li>
+            <li>Observations and photos, also in the Dashboard widget: iNaturalist; each photo keeps its author's licence</li>
+            <li>Recordings: Xeno-canto and its recordists, Creative Commons licences</li>
+            <li>Descriptions: Wikipedia, CC BY-SA 4.0</li>
+            <li>Species keys: GBIF. Bird names: eBird, Cornell Lab of Ornithology</li>
+            <li>Place names: © OpenStreetMap contributors, via Photon</li>
+          </ul>
+        </section>
 
         <p className="text-detail text-text-dim text-center pb-2">
           Birdie v{appManifest.version}

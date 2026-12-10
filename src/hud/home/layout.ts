@@ -39,7 +39,7 @@ const SHADOW_CAPTURE = {
 } as const;
 
 export const HOME_LAYOUT: HudLayoutDescriptor = {
-	key: 'birdie.home.v4',
+	key: 'birdie.home.v6',
 	menu: homeMenu(),
 	textDescriptors: [
 		SHADOW_CAPTURE,
