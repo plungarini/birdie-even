@@ -1,3 +1,4 @@
+import { rmSync } from 'node:fs';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig, loadEnv } from 'vite';
@@ -26,6 +27,16 @@ function isLocalWorkerUrl(value: string | undefined): boolean {
 	return /^https?:\/\/(127\.0\.0\.1|localhost)(?::|\/|$)/i.test(value ?? '');
 }
 
+/** The screenshots and the widget's test fixture in public/ are for the repo, the listing and tests, not for the package. */
+const dropScreenshots = () => ({
+	name: 'drop-screenshots',
+	apply: 'build' as const,
+	closeBundle() {
+		rmSync('dist/screenshots', { recursive: true, force: true });
+		rmSync('dist/widget/fixture.json', { force: true });
+	},
+});
+
 export default defineConfig(({ mode }) => {
 	const env = loadEnv(mode, process.cwd(), '');
 
@@ -36,12 +47,17 @@ export default defineConfig(({ mode }) => {
 	}
 
 	return {
-		plugins: [react(), tailwindcss(), fullReloadPlugin()],
+		plugins: [react(), tailwindcss(), fullReloadPlugin(), dropScreenshots()],
 		base: './',
 		server: {
 			host: true,
 			port: 5173,
 			proxy: {
+				// Anchored: the static files under public/widget/ are served by Vite itself.
+				'^/widget(\\?|$)': {
+					target: 'http://127.0.0.1:3001',
+					changeOrigin: true,
+				},
 				'/analyze': {
 					target: 'http://127.0.0.1:3001',
 					changeOrigin: true,
@@ -55,6 +71,10 @@ export default defineConfig(({ mode }) => {
 					changeOrigin: true,
 				},
 				'/bird-image': {
+					target: 'http://127.0.0.1:3001',
+					changeOrigin: true,
+				},
+				'/bird-of-the-day': {
 					target: 'http://127.0.0.1:3001',
 					changeOrigin: true,
 				},
