@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 
-const PITCH = 11; // distance between dot centres, px
+const PITCH = 18; // distance between dot centres, px
 const DOT = 5;
-const PILL = 11; // pill width at rest
+const PILL = 13; // pill width at rest; the gap beside it stays close to the gap between two dots
 
 // Dots with one pill that follows the scroll position: it stretches towards the next dot in the
 // first half of a swipe and lets go of the previous one in the second. Built from two round caps
