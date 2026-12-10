@@ -1,6 +1,6 @@
 // The latest picture of the widget: asks the Worker again shortly after anything it depends on changes.
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import type { WidgetDaypart, WidgetResponse } from '../../../server/shared/widget';
+import type { WidgetResponse } from '../../../server/shared/widget';
 import { config } from '../../config';
 import { getJournalState, subscribeJournal } from '../../journal';
 import { getPreferencesState, subscribePreferences } from '../../preferences';
@@ -22,7 +22,7 @@ async function sampleResponse(): Promise<WidgetResponse> {
 	return manifest.defaultData.response;
 }
 
-export function usePreview(daypart: WidgetDaypart | null): { preview: Preview | null; loading: boolean } {
+export function usePreview(): { preview: Preview | null; loading: boolean } {
 	const settings = useSyncExternalStore(subscribeWidgetSettings, getWidgetSettings);
 	const { values: preferences } = useSyncExternalStore(subscribePreferences, getPreferencesState);
 	const journal = useSyncExternalStore(subscribeJournal, getJournalState);
@@ -32,7 +32,7 @@ export function usePreview(daypart: WidgetDaypart | null): { preview: Preview | 
 	useEffect(() => {
 		const controller = new AbortController();
 		const load = async () => {
-			const query = previewQuery(await readWidgetValues(), daypart);
+			const query = previewQuery(await readWidgetValues());
 			const base = config.useLocalAnalyzeProxy ? '' : config.workerUrl;
 			const live = await fetchWidget(`${base}/widget?${query}`, controller.signal);
 			const next = live ? { response: live, sample: false } : { response: await sampleResponse(), sample: true };
@@ -52,7 +52,7 @@ export function usePreview(daypart: WidgetDaypart | null): { preview: Preview | 
 			clearTimeout(timer);
 			controller.abort();
 		};
-	}, [settings, preferences, journal, daypart]);
+	}, [settings, preferences, journal]);
 
 	return { preview, loading };
 }
