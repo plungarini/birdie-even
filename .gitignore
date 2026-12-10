@@ -24,6 +24,12 @@ worker-configuration.d.ts
 venv/
 __pycache__/
 *.pyc
-# Birdnet
-data/
+# Birdnet (anchored: server/**/data/ is source code)
+/data/
+/birdnet-server/data/
 data_path.txt
+.docs/
+.claude/
+
+# botd-eval cache
+scripts/.cache/

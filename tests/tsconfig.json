@@ -1,0 +1,10 @@
+{
+	"extends": "../server/tsconfig.json",
+	"compilerOptions": {
+		"lib": ["ES2022", "DOM", "DOM.Iterable"],
+		"types": ["@cloudflare/workers-types", "node", "vite/client"],
+		"allowImportingTsExtensions": true,
+		"resolveJsonModule": true
+	},
+	"include": ["**/*.ts"]
+}
