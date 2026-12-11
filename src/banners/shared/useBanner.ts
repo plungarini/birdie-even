@@ -4,6 +4,7 @@ import { getJournalState, subscribeJournal } from '../../journal';
 import { getPreferencesState, subscribePreferences } from '../../preferences';
 import { getWidgetSettings, subscribeWidgetSettings } from '../../widget/store';
 import type { AnyBannerModule, BannerContext } from '../types';
+import { bannerState, type BannerState } from './banner-state';
 
 // Without a bridge (plain browser) preferences never hydrate: stop waiting after this.
 const PREFS_WAIT_MS = 3_000;
@@ -25,7 +26,7 @@ export function useBannerContext(): BannerContext {
 	};
 }
 
-export type BannerState = { status: 'hidden' } | { status: 'loading' } | { status: 'ready'; data: unknown };
+export type { BannerState };
 
 const noSubscribe = () => () => {};
 
@@ -69,10 +70,5 @@ export function useBannerState(module: AnyBannerModule, ctx: BannerContext): Ban
 		// `key` stands for everything in `ctx` that `load` reads.
 	}, [module, key]);
 
-	if (available === false) return { status: 'hidden' };
-	if (available === 'pending') return { status: 'loading' };
-	const current = settled?.key === key ? settled : null;
-	const data = cached ?? current?.data ?? null;
-	if (data !== null) return { status: 'ready', data };
-	return module.data.load && !current ? { status: 'loading' } : { status: 'hidden' };
+	return bannerState(module, available, cached, settled?.key === key ? settled : null);
 }
