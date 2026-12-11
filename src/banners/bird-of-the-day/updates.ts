@@ -18,6 +18,7 @@ export function startBirdOfTheDayUpdates(): () => void {
 	let midnightTimer: ReturnType<typeof setTimeout> | null = null;
 
 	const refresh = () => {
+		cancelWorkerRetry(); // a new day or place: start the back-off over
 		lastDay = localDayKey();
 		const place = currentPlace();
 		lastKey = place ? placeKey(place) : '';
@@ -44,7 +45,7 @@ export function startBirdOfTheDayUpdates(): () => void {
 	const onVisible = () => {
 		if (document.visibilityState !== 'visible') return;
 		if (localDayKey() !== lastDay) refresh();
-		else if (getCachedBirdOfTheDay()?.source === 'local') void ensureBirdOfTheDay();
+		else if (!getCachedBirdOfTheDay()) void ensureBirdOfTheDay();
 	};
 	if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVisible);
 

@@ -498,7 +498,7 @@ export interface AggregateInput {
 	image_url: string;
 	taxonomy: import('../net/types').TaxonomyInfo | null;
 	confidence: number;
-	rarity?: { tier: import('../net/detail-types').RarityTier; localCount90d: number } | null;
+	rarity?: { tier: import('../net/detail-types').RarityTier; localCount90d?: number } | null;
 }
 
 export function aggregateSessionDetection(

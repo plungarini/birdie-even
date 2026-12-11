@@ -3,18 +3,12 @@
 // worker, which still builds the bird detail response from them.
 import { resolveSupportedLocale } from '../locale';
 import type { InatData, InatObservations, InatTaxon } from '../../server/shared/inat-types';
-import { tierFromCount } from '../../server/shared/rarity';
-import type { EnrichedDetection } from './types';
 
 const INAT_BASE = 'https://api.inaturalist.org/v1';
 const TIMEOUT_MS = 7_000;
 const OBSERVATION_WINDOW_MS = 90 * 24 * 60 * 60 * 1000;
-const RARITY_WAIT_MS = 2_500;
-const RARITY_TTL_MS = 60 * 60 * 1000;
-const RARITY_RETRY_MS = 5 * 60 * 1000;
 
 type Position = { lat: number; lng: number };
-type Rarity = NonNullable<EnrichedDetection['rarity']>;
 
 async function getJson<T>(path: string, signal: AbortSignal): Promise<T | null> {
 	try {
@@ -43,60 +37,6 @@ async function findTaxonId(scientificName: string, signal: AbortSignal): Promise
 function observationsPath(taxonId: number, { lat, lng }: Position): string {
 	const since = new Date(Date.now() - OBSERVATION_WINDOW_MS).toISOString().split('T')[0];
 	return `/observations?taxon_id=${taxonId}&lat=${lat}&lng=${lng}&radius=50&d1=${since}`;
-}
-
-async function lookUpRarity(scientificName: string, at: Position): Promise<Rarity | null> {
-	const controller = new AbortController();
-	const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
-	try {
-		const taxonId = await findTaxonId(scientificName, controller.signal);
-		if (!taxonId) return null;
-		const data = await getJson<{ total_results: number }>(
-			`${observationsPath(taxonId, at)}&per_page=0`,
-			controller.signal,
-		);
-		return data && { tier: tierFromCount(data.total_results), localCount90d: data.total_results };
-	} finally {
-		clearTimeout(timer);
-	}
-}
-
-// The same species keeps being heard, so remember each answer for an hour.
-// Failed lookups are tried again after a few minutes, not on every clip (rate limits).
-const rarityCache = new Map<string, { at: number; result: Promise<Rarity | null> }>();
-
-function cachedRarity(scientificName: string, at: Position): Promise<Rarity | null> {
-	const key = `${scientificName}|${at.lat.toFixed(1)}|${at.lng.toFixed(1)}`;
-	const hit = rarityCache.get(key);
-	if (hit && Date.now() - hit.at < RARITY_TTL_MS) return hit.result;
-	const result = lookUpRarity(scientificName, at);
-	rarityCache.set(key, { at: Date.now(), result });
-	void result.then((value) => {
-		if (!value) rarityCache.set(key, { at: Date.now() - RARITY_TTL_MS + RARITY_RETRY_MS, result });
-	});
-	return result;
-}
-
-// Fills in rarity the worker could not get. Waits only briefly so listening is not
-// held up; a slower lookup lands in the cache for the next detection.
-export async function attachRarity(detections: EnrichedDetection[], at: Position): Promise<void> {
-	let open = true;
-	const lookups = detections
-		.filter((d) => !d.rarity)
-		.map(async (d) => {
-			const rarity = await cachedRarity(d.scientific_name, at);
-			if (open && rarity) d.rarity = rarity;
-		});
-	if (lookups.length === 0) return;
-	let timer: ReturnType<typeof setTimeout> | undefined;
-	await Promise.race([
-		Promise.all(lookups),
-		new Promise((resolve) => {
-			timer = setTimeout(resolve, RARITY_WAIT_MS);
-		}),
-	]);
-	open = false;
-	clearTimeout(timer);
 }
 
 // Never throws: whatever is missing here, the worker tries to fetch itself.

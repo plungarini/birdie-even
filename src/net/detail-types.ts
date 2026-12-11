@@ -62,7 +62,7 @@ export interface BirdDetail {
 
 	rarity: {
 		tier: RarityTier;
-		localCount90d: number;
+		localCount90d?: number;
 		lastSeenNearby: {
 			date: string;
 			placeName: string | null;

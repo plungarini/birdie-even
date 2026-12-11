@@ -15,10 +15,14 @@ export function RaritySection({ detail }: { detail: BirdDetail }) {
 					<RarityBadge tier={r.tier} size='md' />
 				</div>
 				<div>
-					<p className='text-detail text-text-dim'>
-						Seen {r.localCount90d} {pluralize(r.localCount90d, 'time')} nearby
-						in the last 90 days
-					</p>
+					{r.localCount90d !== undefined && (
+						<p className='text-detail text-text-dim'>
+							{r.localCount90d === 0 ?
+								'No iNaturalist sightings logged nearby'
+							:	`Seen ${r.localCount90d} ${pluralize(r.localCount90d, 'time')} nearby`}{' '}
+							in the last 90 days
+						</p>
+					)}
 					{r.lastSeenNearby && (
 						<p className='text-detail text-text-dim mt-0.5'>
 							Last seen {r.lastSeenNearby.date}

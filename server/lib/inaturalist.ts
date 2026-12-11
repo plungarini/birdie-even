@@ -1,4 +1,5 @@
 import { cacheGet, cacheKey, cacheSet, CACHE_TTL, coordinatesQuantized, dateBucket } from './cache';
+import { fetchViaRelay, type InatRelay } from './inat-fetch';
 import { upstreamSignal } from './upstream';
 
 import type {
@@ -20,8 +21,8 @@ export type { InatConservationStatus, InatEstablishmentMeans, InatObservation };
 export type InatTaxonResult = InatTaxon;
 export type InatObservationsResult = InatObservations;
 
-async function fetchJson<T>(url: string, abortSignal?: AbortSignal): Promise<T> {
-	const res = await fetch(url, { signal: upstreamSignal(abortSignal) });
+async function fetchJson<T>(url: string, relay?: InatRelay, abortSignal?: AbortSignal): Promise<T> {
+	const res = await fetchViaRelay(url, { signal: upstreamSignal(abortSignal) }, relay);
 	if (!res.ok) {
 		throw new Error(`iNat ${res.status}: ${res.statusText}`);
 	}
@@ -30,6 +31,7 @@ async function fetchJson<T>(url: string, abortSignal?: AbortSignal): Promise<T> 
 
 export async function searchInatTaxonId(
 	scientificName: string,
+	relay?: InatRelay,
 	abortSignal?: AbortSignal,
 ): Promise<number | null> {
 	const key = cacheKey('inaturalist', 'taxon-search', scientificName);
@@ -38,7 +40,7 @@ export async function searchInatTaxonId(
 
 	const url = `${INAT_BASE}/taxa?q=${encodeURIComponent(scientificName)}&rank=species&per_page=1`;
 	try {
-		const data = await fetchJson<{ results: Array<{ id: number; name: string }> }>(url, abortSignal);
+		const data = await fetchJson<{ results: Array<{ id: number; name: string }> }>(url, relay, abortSignal);
 		const match = data.results.find(
 			(r) => r.name.toLowerCase() === scientificName.toLowerCase(),
 		);
@@ -56,6 +58,7 @@ export async function searchInatTaxonId(
 export async function fetchInatPlaceId(
 	lat: number,
 	lng: number,
+	relay?: InatRelay,
 	abortSignal?: AbortSignal,
 ): Promise<number | null> {
 	const { latQ, lngQ } = coordinatesQuantized(lat, lng, 1.0);
@@ -70,6 +73,7 @@ export async function fetchInatPlaceId(
 	try {
 		const data = await fetchJson<{ results: { standard: Array<{ id: number; bbox_area: number }> } }>(
 			url,
+			relay,
 			abortSignal,
 		);
 		const standard = data.results?.standard ?? [];
@@ -87,6 +91,7 @@ export async function fetchInatTaxon(
 	inatTaxonId: number,
 	locale: string | null | undefined,
 	placeId: number | null,
+	relay?: InatRelay,
 	abortSignal?: AbortSignal,
 ): Promise<InatTaxonResult | null> {
 	const resolvedLocale = localeForInat(locale);
@@ -100,7 +105,7 @@ export async function fetchInatTaxon(
 	if (placeId !== null) url += `&place_id=${placeId}`;
 
 	try {
-		const data = await fetchJson<{ results: InatTaxonResult[] }>(url, abortSignal);
+		const data = await fetchJson<{ results: InatTaxonResult[] }>(url, relay, abortSignal);
 		const result = data.results[0] ?? null;
 		await cacheSet(key, result, CACHE_TTL.inatTaxa);
 		return result;
@@ -113,6 +118,7 @@ export async function fetchInatObservations(
 	inatTaxonId: number,
 	lat: number,
 	lng: number,
+	relay?: InatRelay,
 	abortSignal?: AbortSignal,
 ): Promise<InatObservationsResult | null> {
 	const { latQ, lngQ } = coordinatesQuantized(lat, lng);
@@ -129,7 +135,7 @@ export async function fetchInatObservations(
 		`&d1=${d90}&per_page=50&order=desc&order_by=observed_on`;
 
 	try {
-		const data = await fetchJson<InatObservationsResult>(url, abortSignal);
+		const data = await fetchJson<InatObservationsResult>(url, relay, abortSignal);
 		await cacheSet(key, data, CACHE_TTL.inatObservations);
 		return data;
 	} catch {

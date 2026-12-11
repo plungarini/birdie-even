@@ -9,10 +9,11 @@ import {
 	fetchInatTaxon,
 	searchInatTaxonId,
 } from '../lib/inaturalist';
+import { inatRelay } from '../lib/inat-fetch';
 import { stripHtml } from '../lib/html';
 import { resolveWorkerLocale } from '../lib/locales';
 import { userAgent } from '../lib/user-agent';
-import { computeRarityFromObservations } from '../lib/rarity';
+import { loadRarity } from '../lib/rarity';
 import {
 	fetchWikipediaExtracts,
 	fetchWikipediaSummary,
@@ -57,6 +58,8 @@ export function registerBirdDetailRoute(app: Hono<{ Bindings: Env }>): void {
 		}
 
 		const locale = normalizeLocale(body.locale);
+		// For what the app did not fetch itself.
+		const relay = inatRelay(c.env);
 		const ua = userAgent(c.env.BIRDIE_CONTACT);
 		const hasPosition =
 			typeof body.lat === 'number' &&
@@ -74,9 +77,9 @@ export function registerBirdDetailRoute(app: Hono<{ Bindings: Env }>): void {
 		});
 
 		const [inatTaxonId, gbifTaxonKey, inatPlaceId] = await Promise.all([
-			body.inat?.taxonId ?? searchInatTaxonId(scientificName),
+			body.inat?.taxonId ?? searchInatTaxonId(scientificName, relay),
 			searchGbifTaxonKey(scientificName),
-			hasPosition && !body.inat?.taxon ? fetchInatPlaceId(lat!, lng!) : Promise.resolve(null),
+			hasPosition && !body.inat?.taxon ? fetchInatPlaceId(lat!, lng!, relay) : Promise.resolve(null),
 		]);
 
 		if (!inatTaxonId) {
@@ -95,9 +98,9 @@ export function registerBirdDetailRoute(app: Hono<{ Bindings: Env }>): void {
 		const sources = await Promise.allSettled([
 			// App-supplied iNaturalist data is used for this response only, never cached.
 			body.inat?.taxon ??
-				(inatTaxonId ? fetchInatTaxon(inatTaxonId, locale, inatPlaceId) : null),
+				(inatTaxonId ? fetchInatTaxon(inatTaxonId, locale, inatPlaceId, relay) : null),
 			hasPosition && inatTaxonId ?
-				(body.inat?.observations ?? fetchInatObservations(inatTaxonId, lat!, lng!))
+				(body.inat?.observations ?? fetchInatObservations(inatTaxonId, lat!, lng!, relay))
 			:	null,
 			fetchWikipediaSummary(scientificName, locale, ua),
 			fetchWikipediaExtracts(scientificName, locale, ua),
@@ -199,10 +202,17 @@ export function registerBirdDetailRoute(app: Hono<{ Bindings: Env }>): void {
 				)
 			:	null;
 
+		// Released apps print the count unconditionally, so without the observations only an app that
+		// says it can do without it gets the tier.
+		const rarityOf =
+			hasPosition && (inatObs || body.countOptional === true) ?
+				await loadRarity(c.env, { lat: lat!, lng: lng! }, new Date().toISOString().slice(0, 10))
+			:	null;
 		const rarity =
-			hasPosition && inatObs ?
+			rarityOf ?
 				{
-					...computeRarityFromObservations(inatObs)!,
+					...rarityOf(scientificName),
+					localCount90d: inatObs?.total_results,
 					lastSeenNearby: buildLastSeenNearby(inatObs, lat!, lng!),
 				}
 			:	null;

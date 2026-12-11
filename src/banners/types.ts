@@ -31,6 +31,8 @@ export interface BannerModule<D> {
 	order?: number;
 	/** While the precondition holds, jump above the pinned cards (only cards visible at launch). */
 	priority?: boolean;
+	/** No placeholder while `'pending'` or loading: the slide appears only once there is data. */
+	hideWhileLoading?: boolean;
 	/** `true`: may show. `false`: left out. `'pending'`: can't tell yet, keep a placeholder. */
 	precondition(ctx: BannerContext): boolean | 'pending';
 	data: {

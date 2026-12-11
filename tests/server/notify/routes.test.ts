@@ -4,7 +4,7 @@ import { rememberRecipient } from '../../../server/lib/notify/recipient';
 import type { RecipientStore } from '../../../server/lib/notify/store';
 import { registerNotificationsRoute } from '../../../server/routes/notifications';
 import type { Env } from '../../../server/types';
-import { life, stubUpstreams } from '../../support/widget';
+import { env as upstreamEnv, life, stubUpstreams } from '../../support/widget';
 
 const RID = 'rid-12345678';
 
@@ -14,7 +14,8 @@ function binding(initial: Record<string, unknown> | null = null) {
 		remove: vi.fn(async () => {}),
 		take: vi.fn(async () => (initial as never) ?? null),
 	};
-	return { store, env: { RECIPIENTS: { idFromName: () => 'all', get: () => store } } as unknown as Env };
+	const env = { ...upstreamEnv, RECIPIENTS: { idFromName: () => 'all', get: () => store } };
+	return { store, env: env as unknown as Env };
 }
 
 describe('rememberRecipient', () => {

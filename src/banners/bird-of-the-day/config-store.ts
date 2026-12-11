@@ -1,6 +1,6 @@
 // The bird-of-the-day config the app runs with: the defaults, merged with the last config the Worker
-// returned (so the local fallback picks by the same rules as the Worker). Kept in bridge storage,
-// the only storage that survives a restart.
+// returned (the cell size sent to it and the widget mirror follow the Worker's rules). Kept in bridge
+// storage, the only storage that survives a restart.
 import {
 	botdFingerprint,
 	DEFAULT_BOTD_CONFIG,
@@ -9,7 +9,7 @@ import {
 } from '../../../server/shared/botd-config';
 import { readJSON, whenJournalBridge, writeJSON } from '../../journal/storage';
 
-const CONFIG_STORAGE_KEY = 'birdie.banners.botdconfig.v1';
+const CONFIG_STORAGE_KEY = 'birdie.banners.botdconfig.v2';
 const BRIDGE_WAIT_MS = 2_500;
 
 let current: BotdConfig = DEFAULT_BOTD_CONFIG;

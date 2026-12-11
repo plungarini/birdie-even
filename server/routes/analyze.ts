@@ -4,10 +4,9 @@ import { buildBirdImageUrl } from '../lib/bird-image';
 import { resolveWorkerLocale } from '../lib/locales';
 import { userAgent } from '../lib/user-agent';
 import { fetchTaxonomyCached } from '../lib/taxonomy';
-import { searchInatTaxonId, fetchInatObservations } from '../lib/inaturalist';
-import { computeRarityFromObservations } from '../lib/rarity';
+import { loadRarity, type Rarity } from '../lib/rarity';
 import { fetchWikipediaSummary } from '../lib/wikipedia';
-import type { Env, RarityTier, TaxonomyInfo } from '../types';
+import type { Env, TaxonomyInfo } from '../types';
 
 interface UpstreamDetection {
 	common_name?: unknown;
@@ -26,7 +25,7 @@ interface EnrichedDetectionPayload {
 	localized_common_name: string;
 	image_url: string;
 	taxonomy: TaxonomyInfo | null;
-	rarity: { tier: RarityTier; localCount90d: number } | null;
+	rarity: Rarity | null;
 	taglineShort: string | null;
 }
 
@@ -113,33 +112,12 @@ async function enrichDetections(
 
 async function attachRarityToDetections(
 	detections: EnrichedDetectionPayload[],
-	lat: number,
-	lng: number,
+	env: Env,
+	position: { lat: number; lng: number },
 ): Promise<void> {
-	const uniqueNames = Array.from(new Set(detections.map((d) => d.scientific_name)));
-	const rarityByName = new Map<string, { tier: RarityTier; localCount90d: number }>();
-
-	await Promise.all(
-		uniqueNames.map(async (sci) => {
-			try {
-				const inatTaxonId = await searchInatTaxonId(sci);
-				if (inatTaxonId === null) return;
-				const observations = await fetchInatObservations(inatTaxonId, lat, lng);
-				const rarity = computeRarityFromObservations(observations);
-				if (rarity) rarityByName.set(sci, rarity);
-			} catch (err) {
-				console.warn('[birdie-proxy] rarity computation failed', {
-					scientific_name: sci,
-					error: err instanceof Error ? err.message : String(err),
-				});
-			}
-		}),
-	);
-
-	for (const d of detections) {
-		const r = rarityByName.get(d.scientific_name);
-		if (r) d.rarity = r;
-	}
+	const rarityOf = await loadRarity(env, position, new Date().toISOString().slice(0, 10));
+	if (!rarityOf) return;
+	for (const d of detections) d.rarity = rarityOf(d.scientific_name);
 }
 
 async function attachTaglinesToDetections(
@@ -270,7 +248,7 @@ export function registerAnalyzeRoute(app: Hono<{ Bindings: Env }>): void {
 			}
 			try {
 				await Promise.all([
-					position ? attachRarityToDetections(detections, position.lat, position.lng) : Promise.resolve(),
+					position ? attachRarityToDetections(detections, c.env, position) : Promise.resolve(),
 					attachTaglinesToDetections(detections, locale, userAgent(c.env.BIRDIE_CONTACT)),
 				]);
 			} catch (err) {

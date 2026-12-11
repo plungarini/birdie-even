@@ -71,7 +71,11 @@ VITE_WORKER_URL=https://your-worker.your-subdomain.workers.dev
 
 For local development, Vite proxies `/analyze` to the Wrangler dev server on port `3001` automatically.
 
-The BirdNET Python server (in `birdnet-server/`) can be deployed separately — see `birdnet-server/deploy.ps1` for a Windows deployment helper.
+The BirdNET Python server (in `birdnet-server/`) can be deployed separately — see `birdnet-server/deploy.sh`. It listens on `127.0.0.1:8080` only (put a reverse proxy such as Caddy on the same host in front), refuses every request when `BIRDNET_API_KEY` is unset, and rejects bodies over 10 MB.
+
+The server also answers `GET /species?lat&lon&week` (same API key): the BirdNET area model's likely species for a place and week (1 to 48). The Worker takes the bird of the day and the rarity badges from it (very common from 0.5, common 0.25, uncommon 0.1, rare 0.03, else legendary); iNaturalist supplies the photos and the bird detail page.
+
+It also relays the Worker's iNaturalist requests (`GET /inat/...`, same API key: taxa, observations and nearby places): iNaturalist asks for a single IP address and answers Cloudflare Workers with HTTP 429, so when the relay is configured the Worker sends those requests only through this server, with no direct fallback (`server/lib/inat-fetch.ts`). Redeploy the VPS when `server.py` changes, and before a Worker change that depends on it goes live.
 
 ### Notifications
 
@@ -86,3 +90,7 @@ Set locally in `.dev.vars` (see `.dev.vars.example`) and in production with `wra
 ## Why Birdie exists
 
 Smart glasses are at their best when they augment the world without pulling you out of it. Birdie solves a simple but magical problem: **you hear something interesting, and you want to know what it is — immediately, hands-free, without opening an app on your phone.** By combining the G2's always-available HUD with world-class bioacoustics AI, Birdie makes casual birdwatching effortless and turns every walk into a live nature documentary.
+
+## Model version
+
+The server runs BirdNET V2.4 (through `birdnetlib`). At the next update, consider BirdNET V3: it needs new analysis code to be checked and the area-model thresholds re-tuned.

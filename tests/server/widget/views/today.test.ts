@@ -1,9 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { composeWidget } from '../../../../server/lib/widget';
-import type { Env } from '../../../../server/types';
-import { brightest, life, stubUpstreams } from '../../../support/widget';
+import { brightest, env, life, stubUpstreams } from '../../../support/widget';
 
-const env = {} as Env;
 const NOON = Date.parse('2026-12-10T11:00:00Z');
 const base = { view: 'today', cell: '45.5,9', tz: 'Europe/Rome', life: life() };
 const compose = (query: Record<string, string> = {}, now = NOON) => composeWidget(env, { ...base, ...query }, now);
@@ -28,8 +26,8 @@ describe('today view', () => {
 		expect(response.meta).toMatchObject({ attribution: '(c) A. Birder', stale: false });
 	});
 
-	it.each([[0, 'Legendary'], [5, 'Rare'], [30, 'Uncommon'], [150, 'Common']])('badges %i records %s', async (n, chip) => {
-		stubUpstreams({ nearby: n });
+	it.each([[0.05, 'Rare'], [0.15, 'Uncommon'], [0.3, 'Common']])('badges %d as %s', async (p, chip) => {
+		stubUpstreams({ probability: p });
 		expect((await compose()).info.split('\n')[0]).toBe(chip);
 	});
 
@@ -59,7 +57,7 @@ describe('today view', () => {
 		const ops = [vi.spyOn(cache, 'match'), vi.spyOn(cache, 'put')];
 		await compose({ lang: 'it' });
 		const total = fetch.mock.calls.length + ops.reduce((sum, op) => sum + op.mock.calls.length, 0);
-		// The worst case adds two radius retries and five more photo candidates (and their cache calls: none).
-		expect(total).toBeLessThanOrEqual(50 - 7);
+		// The worst case adds five more photo candidates, two requests each (and their cache calls: none).
+		expect(total).toBeLessThanOrEqual(50 - 10);
 	});
 });

@@ -12,9 +12,5 @@ export interface BirdOfTheDay {
 	photoUrl: string;
 	photoAttribution: string | null;
 	photoLicense: string | null;
-	/** Research-grade observations of this species nearby this month. */
-	observationCount: number;
 	fact: BirdOfTheDayFact | null;
-	/** Set when the app picked on its own because the worker could not answer. */
-	source?: 'local';
 }
