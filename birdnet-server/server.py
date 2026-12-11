@@ -1,3 +1,4 @@
+import hmac
 import os
 import struct
 import subprocess
@@ -8,10 +9,55 @@ from birdnetlib import Recording
 from birdnetlib.analyzer import Analyzer
 from fastapi import FastAPI, Form, Header, HTTPException, UploadFile
 
-app = FastAPI()
-analyzer = Analyzer()
+# The longest clip the app records is 60 s of 16 kHz mono 16-bit audio, about 1.9 MB.
+MAX_BODY_BYTES = 10 * 1024 * 1024
 
+
+class LimitBody:
+    """Answers 413 before FastAPI parses (and spools to disk) an oversized body."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+
+        declared = dict(scope["headers"]).get(b"content-length", b"")
+        too_large = declared.isdigit() and int(declared) > MAX_BODY_BYTES
+        body = bytearray()
+        more = True
+        while more and not too_large:
+            message = await receive()
+            if message["type"] == "http.disconnect":
+                return
+            body += message.get("body", b"")
+            more = message.get("more_body", False)
+            too_large = len(body) > MAX_BODY_BYTES
+
+        if too_large:
+            await send({"type": "http.response.start", "status": 413, "headers": [(b"content-length", b"0")]})
+            await send({"type": "http.response.body", "body": b""})
+            return
+
+        pending = [{"type": "http.request", "body": bytes(body), "more_body": False}]
+
+        async def replay():
+            return pending.pop() if pending else await receive()
+
+        await self.app(scope, replay, send)
+
+
+app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+app.add_middleware(LimitBody)
+analyzer = Analyzer()
 API_KEY = os.environ.get("BIRDNET_API_KEY")
+
+
+def require_api_key(given):
+    # Fails closed: with no key configured, nothing is allowed.
+    if not API_KEY or not hmac.compare_digest((given or "").encode(), API_KEY.encode()):
+        raise HTTPException(status_code=401, detail="Unauthorized")
 
 # Fixed detection floor used for birdnetlib — intentionally low so all
 # candidates reach the client, which applies the user's display threshold.
@@ -81,8 +127,7 @@ def parse_bool(value, default=False):
 
 @app.post("/analyze")
 async def analyze(file: UploadFile, settings: str = Form(""), x_api_key: str = Header(None)):
-    if x_api_key != API_KEY:
-        raise HTTPException(status_code=401, detail="Unauthorized")
+    require_api_key(x_api_key)
 
     raw = await file.read()
     try:
