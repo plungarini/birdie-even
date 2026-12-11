@@ -1,7 +1,7 @@
 // Bird taxonomy facts used by the bird-of-the-day rules. Data, not tuning: these describe birds
 // (iNaturalist taxon ids), so they are not part of BotdConfig.
 
-export const PASSERIFORMES = 7251;
+const PASSERIFORMES = 7251;
 
 /** How much a bird of this order is worth listening for (iNaturalist taxon ids). */
 export const VOCAL_BY_ORDER: Record<number, number> = {

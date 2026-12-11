@@ -1,9 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { composeWidget } from '../../../../server/lib/widget';
-import type { Env } from '../../../../server/types';
-import { brightest, expectValid, life, stubUpstreams } from '../../../support/widget';
+import { brightest, env, expectValid, life, stubUpstreams } from '../../../support/widget';
 
-const env = {} as Env;
 const NOON = Date.parse('2026-12-10T11:00:00Z');
 const compose = (blob = life(), query: Record<string, string> = {}, now = NOON) =>
 	composeWidget(env, { view: 'life', cell: '45.5,9', tz: 'Europe/Rome', life: blob, ...query }, now);

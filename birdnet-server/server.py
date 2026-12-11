@@ -1,13 +1,19 @@
 import hmac
 import os
+import re
 import struct
 import subprocess
 import tempfile
+import threading
 import json
+import urllib.error
+import urllib.parse
+import urllib.request
 
 from birdnetlib import Recording
 from birdnetlib.analyzer import Analyzer
-from fastapi import FastAPI, Form, Header, HTTPException, UploadFile
+from birdnetlib.species import SpeciesList
+from fastapi import FastAPI, Form, Header, HTTPException, Request, Response, UploadFile
 
 # The longest clip the app records is 60 s of 16 kHz mono 16-bit audio, about 1.9 MB.
 MAX_BODY_BYTES = 10 * 1024 * 1024
@@ -51,6 +57,12 @@ class LimitBody:
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 app.add_middleware(LimitBody)
 analyzer = Analyzer()
+# The area model (which species are likely where, by week). One interpreter, which is not thread safe.
+species_list = SpeciesList()
+species_lock = threading.Lock()
+# Lowest probability listed by /species.
+SPECIES_THRESHOLD = 0.01
+
 API_KEY = os.environ.get("BIRDNET_API_KEY")
 
 
@@ -68,6 +80,43 @@ DEFAULT_WEEK_48 = -1
 DEFAULT_SENSITIVITY = 1.0
 DEFAULT_OVERLAP = 0.0
 DEFAULT_RETURN_ALL_DETECTIONS = False
+
+
+# A plain def: FastAPI runs it in a thread, so the model does not block /analyze.
+@app.get("/species")
+def species(lat: float, lon: float, week: int, x_api_key: str = Header(None)):
+    require_api_key(x_api_key)
+    if not (-90 <= lat <= 90 and -180 <= lon <= 180 and 1 <= week <= 48):
+        raise HTTPException(status_code=400, detail="lat, lon or week out of range")
+    with species_lock:
+        found = species_list.return_list(lat=lat, lon=lon, week_48=week, threshold=SPECIES_THRESHOLD)
+    return [[s["scientific_name"], s["common_name"], float(s["threshold"])] for s in found]
+
+
+# The only iNaturalist calls the relay makes.
+INAT_BASE = "https://api.inaturalist.org/v1"
+INAT_PATHS = re.compile(r"taxa(/\d+)?")
+
+
+# iNaturalist rejects the Cloudflare Worker's shared addresses, so it asks through this server.
+# A plain def: FastAPI runs it in a thread, so a slow answer does not block /analyze.
+@app.get("/inat/{path:path}")
+def inat(path: str, request: Request, x_api_key: str = Header(None)):
+    require_api_key(x_api_key)
+    if not INAT_PATHS.fullmatch(path):
+        raise HTTPException(status_code=404, detail="Not found")
+
+    upstream = urllib.request.Request(
+        f"{INAT_BASE}/{path}?{urllib.parse.urlencode(request.query_params.multi_items())}",
+        headers={"User-Agent": request.headers.get("user-agent", "BirdieEven/1.0"), "Accept": "application/json"},
+    )
+    try:
+        with urllib.request.urlopen(upstream, timeout=7) as answer:
+            return Response(answer.read(), answer.status, media_type="application/json")
+    except urllib.error.HTTPError as exc:
+        return Response(status_code=exc.code)
+    except OSError:
+        raise HTTPException(status_code=502, detail="iNaturalist unreachable")
 
 
 def pcm_to_wav(pcm_bytes: bytes, sample_rate=16000, channels=1, bit_depth=16) -> bytes:

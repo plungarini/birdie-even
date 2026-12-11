@@ -23,7 +23,7 @@ export interface JournalSessionDetection {
 	count: number;
 	firstDetectedAt: number;
 	lastDetectedAt: number;
-	rarity?: { tier: import('../net/detail-types').RarityTier; localCount90d: number } | null;
+	rarity?: { tier: import('../net/detail-types').RarityTier; localCount90d?: number } | null;
 	/** True when this was the bird of the day at detection time. */
 	botd?: boolean;
 	/** Local day ('YYYY-MM-DD') it was first heard in the dawn window, if ever. */
@@ -64,7 +64,7 @@ export interface JournalLifeListEntry {
 	detectionCount: number;
 	bestConfidence: number;
 	sessions: SessionId[];
-	rarity?: { tier: import('../net/detail-types').RarityTier; localCount90d: number } | null;
+	rarity?: { tier: import('../net/detail-types').RarityTier; localCount90d?: number } | null;
 	/** Timestamp the species was first heard as the bird of the day. */
 	botdAt?: number;
 }

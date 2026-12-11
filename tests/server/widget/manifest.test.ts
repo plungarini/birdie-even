@@ -4,13 +4,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import app from '../../../server/index';
 import { WIDGET_STORAGE_KEYS, WIDGET_VIEWS } from '../../../server/shared/widget';
 import type { WidgetResponse } from '../../../server/shared/widget';
-import { expectValid, life, stubUpstreams } from '../../support/widget';
+import { env as upstreamEnv, expectValid, life, stubUpstreams } from '../../support/widget';
 
 // server/index also mounts the xeno-canto proxy, which reads `caches` as it loads.
 vi.hoisted(() => vi.stubGlobal('caches', { default: {} }));
 
 const manifest = JSON.parse(readFileSync(new URL('../../../public/widget/manifest.json', import.meta.url), 'utf8'));
-const env = { ALLOWED_ORIGIN: '*' };
+const env = { ...upstreamEnv, ALLOWED_ORIGIN: '*' };
 
 async function request(storage: Partial<Record<keyof typeof WIDGET_STORAGE_KEYS, string>>) {
 	const stored = new Map(

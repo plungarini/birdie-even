@@ -14,21 +14,10 @@ export type Env = {
 	RECIPIENTS?: RecipientsBinding;
 	/** Bird of the day tuning, all optional (defaults in shared/botd-config.ts). Strings: see wrangler.toml. */
 	BOTD_VERSION?: string;
-	BOTD_CYCLE_DAYS?: string;
-	BOTD_RADII_KM?: string;
-	BOTD_SOUND_RADIUS_KM?: string;
 	BOTD_CELL_DEG?: string;
-	BOTD_WANTED_LISTENABLE?: string;
-	BOTD_MIN_COUNT?: string;
 	BOTD_MIN_VOCAL?: string;
 	BOTD_DEFAULT_VOCAL?: string;
-	BOTD_FINDABLE_SHARE?: string;
-	BOTD_EVERYDAY_SHARE?: string;
-	BOTD_EVERYDAY_WEIGHT?: string;
-	BOTD_SOUNDLESS_WEIGHT?: string;
 	BOTD_MAX_PHOTO_TRIES?: string;
-	BOTD_SPECIES_PER_PAGE?: string;
-	BOTD_INTRODUCED_PER_PAGE?: string;
 	BOTD_FREE_LICENSES?: string;
 };
 
@@ -106,7 +95,8 @@ export interface BirdDetailResponse {
 
 	rarity: {
 		tier: RarityTier;
-		localCount90d: number;
+		/** Nearby observations of the last 90 days, when they could be fetched. */
+		localCount90d?: number;
 		lastSeenNearby: {
 			date: string;
 			placeName: string | null;

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { loadDawn, loadRarity, loadSpeciesPhoto } from '../../../../server/lib/widget/data';
+import { loadDawn, loadSpeciesPhoto } from '../../../../server/lib/widget/data';
 import { stubCaches } from '../../../support/cache';
 import { stubFetch } from '../../../support/fetch';
 
@@ -10,25 +10,6 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 beforeEach(() => {
 	vi.unstubAllGlobals();
 	stubCaches();
-});
-
-describe('loadRarity', () => {
-	it('tiers the 90 day count, sends the contact and asks once', async () => {
-		const fetch = stubFetch([{ match: '/observations', reply: () => json({ total_results: 4 }) }]);
-		expect(await loadRarity(env, 12, cell, '2026-12-10')).toEqual({ tier: 'rare', localCount90d: 4 });
-		await loadRarity(env, 12, cell, '2026-12-10');
-		expect(fetch).toHaveBeenCalledTimes(1);
-		const [url, init] = fetch.mock.calls[0];
-		expect(String(url)).toContain('d1=2026-09-11&per_page=0');
-		expect(JSON.stringify(init?.headers)).toContain('mailto:ops@example.test');
-	});
-
-	it('answers null on failure and does not retry at once', async () => {
-		const fetch = stubFetch([{ match: '/observations', reply: () => json({}, 429) }]);
-		expect(await loadRarity(env, 12, cell, '2026-12-10')).toBeNull();
-		expect(await loadRarity(env, 12, cell, '2026-12-10')).toBeNull();
-		expect(fetch).toHaveBeenCalledTimes(1);
-	});
 });
 
 describe('loadSpeciesPhoto', () => {
@@ -43,7 +24,7 @@ describe('loadSpeciesPhoto', () => {
 	});
 
 	it('returns the square photo when it is freely licensed', async () => {
-		stubFetch([{ match: '/taxa', reply: () => json(taxon('cc-by')) }]);
+		const fetch = stubFetch([{ match: '/taxa', reply: () => json(taxon('cc-by')) }]);
 		expect(await loadSpeciesPhoto(env, 'Erithacus rubecula')).toEqual({
 			scientificName: 'Erithacus rubecula',
 			taxonId: 7,
@@ -51,6 +32,7 @@ describe('loadSpeciesPhoto', () => {
 			photoUrl: 'https://p.test/1/square.jpg',
 			attribution: 'me',
 		});
+		expect(JSON.stringify(fetch.mock.calls[0][1]?.headers)).toContain('mailto:ops@example.test');
 	});
 
 	const detail = (licenses: (string | null)[]) => ({
@@ -83,6 +65,16 @@ describe('loadSpeciesPhoto', () => {
 			{ match: '/taxa?', reply: () => json(taxon(null)) },
 		]);
 		expect(await loadSpeciesPhoto(env, 'Erithacus rubecula')).toMatchObject({ taxonId: 7, photoUrl: null });
+	});
+
+	it('finds a renamed species by its older name', async () => {
+		const [found] = taxon('cc0').results;
+		const renamed = { ...found, name: 'Astur gentilis', matched_term: 'Accipiter gentilis' };
+		stubFetch([{ match: '/taxa?', reply: () => json({ results: [renamed] }) }]);
+		expect(await loadSpeciesPhoto(env, 'Accipiter gentilis')).toMatchObject({
+			scientificName: 'Accipiter gentilis',
+			taxonId: 7,
+		});
 	});
 
 	it('answers null for an unknown name or a dead upstream', async () => {
