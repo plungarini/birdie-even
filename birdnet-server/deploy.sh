@@ -37,6 +37,7 @@ set -euo pipefail
 "$REMOTE_PATH/venv/bin/pip" install -r "$REMOTE_PATH/requirements.txt"
 systemctl daemon-reload
 systemctl restart birdnet
+chmod 600 "$REMOTE_PATH/.env"
 echo
 echo
 echo '--- Immediate status ---'
