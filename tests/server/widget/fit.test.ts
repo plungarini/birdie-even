@@ -24,6 +24,13 @@ describe('fitText', () => {
 		}
 	});
 
+	// Seen in the simulator: a first line measured at 333 px broke in the 336 px box.
+	it('leaves room for the glasses wrapping before the measured width', () => {
+		const fitted = fitText('Il ciuffolotto è un uccello passeriforme della famiglia dei Fringillidi.', 'bodyC');
+		expect(measureTextWrap(fitted, TEXT_SLOTS.bodyC.width - 8).lineCount).toBe(2);
+		expect(fitted.endsWith('…')).toBe(true);
+	});
+
 	it('ends on a whole word when it can', () => {
 		const fitted = fitText('Great spotted woodpecker and many other birds', 'sideDim');
 		expect('Great spotted woodpecker and many other birds'.startsWith(`${fitted.slice(0, -1)} `)).toBe(true);

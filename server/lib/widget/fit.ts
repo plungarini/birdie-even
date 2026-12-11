@@ -3,6 +3,8 @@ import { getTextWidth, measureTextWrap } from '@evenrealities/pretext';
 import { BLANK_TEXT, MAX_TEXT_BYTES, TEXT_SLOTS, type TextField } from '../../shared/widget';
 
 const ELLIPSIS = '…';
+// The glasses wrap a little before the measured width: a line 3 px short of its box still broke.
+const WIDTH_MARGIN = 8;
 const encoder = new TextEncoder();
 
 const small = (text: string) => encoder.encode(text).length <= MAX_TEXT_BYTES;
@@ -27,7 +29,7 @@ function cut(text: string, fits: (candidate: string) => boolean): string {
 /** One line of at most `width` px, for texts made of several independent lines. */
 export function fitLine(text: string, width: number): string {
 	const line = text.replace(/\s+/g, ' ').trim();
-	const fits = (s: string) => getTextWidth(s) <= width && small(s);
+	const fits = (s: string) => getTextWidth(s) <= width - WIDTH_MARGIN && small(s);
 	return fits(line) ? line : cut(line, fits);
 }
 
@@ -37,7 +39,7 @@ export function fitText(text: string | undefined, slot: TextField): string {
 	const value = text?.replace(/\r/g, '').replace(/^[ \t]+|\s+$/g, '');
 	if (!value) return BLANK_TEXT;
 	const { width, lines } = TEXT_SLOTS[slot];
-	const fits = (s: string) => small(s) && measureTextWrap(s, width).lineCount <= lines;
+	const fits = (s: string) => small(s) && measureTextWrap(s, width - WIDTH_MARGIN).lineCount <= lines;
 	return fits(value) ? value : cut(value, fits);
 }
 
