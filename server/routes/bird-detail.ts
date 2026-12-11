@@ -199,16 +199,17 @@ export function registerBirdDetailRoute(app: Hono<{ Bindings: Env }>): void {
 				)
 			:	null;
 
-		// Without the observations there is no rarity here: released apps print the count unconditionally.
+		// Released apps print the count unconditionally, so without the observations only an app that
+		// says it can do without it gets the tier.
 		const rarityOf =
-			hasPosition && inatObs ?
+			hasPosition && (inatObs || body.countOptional === true) ?
 				await loadRarity(c.env, { lat: lat!, lng: lng! }, new Date().toISOString().slice(0, 10))
 			:	null;
 		const rarity =
-			rarityOf && inatObs ?
+			rarityOf ?
 				{
 					...rarityOf(scientificName),
-					localCount90d: inatObs.total_results,
+					localCount90d: inatObs?.total_results,
 					lastSeenNearby: buildLastSeenNearby(inatObs, lat!, lng!),
 				}
 			:	null;

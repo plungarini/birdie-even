@@ -32,6 +32,8 @@ export interface BirdDetailRequest {
 	lng?: number;
 	/** iNaturalist results fetched by the app; anything missing is fetched here. */
 	inat?: InatData;
+	/** The app shows a rarity badge without the nearby count. Released apps do not send it. */
+	countOptional?: boolean;
 }
 
 export interface BirdDetailResponse {

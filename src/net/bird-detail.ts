@@ -29,7 +29,8 @@ export async function fetchBirdDetail(
 		const res = await fetch(detailUrl(), {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ ...request, inat }),
+			// countOptional: this app can show a badge without the nearby count (older releases cannot).
+			body: JSON.stringify({ ...request, inat, countOptional: true }),
 			signal: combinedSignal,
 		});
 

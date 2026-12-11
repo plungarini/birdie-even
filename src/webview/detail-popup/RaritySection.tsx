@@ -17,7 +17,9 @@ export function RaritySection({ detail }: { detail: BirdDetail }) {
 				<div>
 					{r.localCount90d !== undefined && (
 						<p className='text-detail text-text-dim'>
-							Seen {r.localCount90d} {pluralize(r.localCount90d, 'time')} nearby
+							{r.localCount90d === 0 ?
+								'No iNaturalist sightings logged nearby'
+							:	`Seen ${r.localCount90d} ${pluralize(r.localCount90d, 'time')} nearby`}{' '}
 							in the last 90 days
 						</p>
 					)}
