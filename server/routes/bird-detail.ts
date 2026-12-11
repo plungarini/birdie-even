@@ -9,6 +9,7 @@ import {
 	fetchInatTaxon,
 	searchInatTaxonId,
 } from '../lib/inaturalist';
+import { inatRelay } from '../lib/inat-fetch';
 import { stripHtml } from '../lib/html';
 import { resolveWorkerLocale } from '../lib/locales';
 import { userAgent } from '../lib/user-agent';
@@ -57,6 +58,8 @@ export function registerBirdDetailRoute(app: Hono<{ Bindings: Env }>): void {
 		}
 
 		const locale = normalizeLocale(body.locale);
+		// For what the app did not fetch itself.
+		const relay = inatRelay(c.env);
 		const ua = userAgent(c.env.BIRDIE_CONTACT);
 		const hasPosition =
 			typeof body.lat === 'number' &&
@@ -74,9 +77,9 @@ export function registerBirdDetailRoute(app: Hono<{ Bindings: Env }>): void {
 		});
 
 		const [inatTaxonId, gbifTaxonKey, inatPlaceId] = await Promise.all([
-			body.inat?.taxonId ?? searchInatTaxonId(scientificName),
+			body.inat?.taxonId ?? searchInatTaxonId(scientificName, relay),
 			searchGbifTaxonKey(scientificName),
-			hasPosition && !body.inat?.taxon ? fetchInatPlaceId(lat!, lng!) : Promise.resolve(null),
+			hasPosition && !body.inat?.taxon ? fetchInatPlaceId(lat!, lng!, relay) : Promise.resolve(null),
 		]);
 
 		if (!inatTaxonId) {
@@ -95,9 +98,9 @@ export function registerBirdDetailRoute(app: Hono<{ Bindings: Env }>): void {
 		const sources = await Promise.allSettled([
 			// App-supplied iNaturalist data is used for this response only, never cached.
 			body.inat?.taxon ??
-				(inatTaxonId ? fetchInatTaxon(inatTaxonId, locale, inatPlaceId) : null),
+				(inatTaxonId ? fetchInatTaxon(inatTaxonId, locale, inatPlaceId, relay) : null),
 			hasPosition && inatTaxonId ?
-				(body.inat?.observations ?? fetchInatObservations(inatTaxonId, lat!, lng!))
+				(body.inat?.observations ?? fetchInatObservations(inatTaxonId, lat!, lng!, relay))
 			:	null,
 			fetchWikipediaSummary(scientificName, locale, ua),
 			fetchWikipediaExtracts(scientificName, locale, ua),
