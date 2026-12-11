@@ -13,6 +13,7 @@ import {
 	type TextField,
 	type WidgetResponse,
 } from '../../server/shared/widget';
+import type { Env } from '../../server/types';
 import { stubCaches } from './cache';
 import { stubFetch, type FetchRoute } from './fetch';
 
@@ -28,14 +29,14 @@ export interface Upstream {
 	weather?: Partial<Weather>;
 	commonName?: string;
 	extract?: string;
-	/** 90 day records near the cell. */
-	nearby?: number;
+	/** The area model's probability of the robin. */
+	probability?: number;
 	/** Common names the species search knows, by scientific name. */
 	names?: Record<string, string>;
 	/** The species search's default photos are all rights reserved. */
 	unfreeDefaults?: boolean;
 	/** Hosts that answer 500. */
-	down?: ('inaturalist' | 'open-meteo' | 'photo')[];
+	down?: ('inaturalist' | 'open-meteo' | 'photo' | 'species')[];
 }
 
 const json = (body: unknown) => new Response(JSON.stringify(body));
@@ -68,23 +69,20 @@ export function stubUpstreams(options: Upstream = {}) {
 
 /** New upstreams over the caches as they are. */
 export function routes(options: Upstream = {}) {
-	const { weather, commonName = 'European Robin', extract, nearby = 200, down = [] } = options;
+	const { weather, commonName = 'European Robin', extract, probability = 0.8, down = [] } = options;
 	const sky: Weather = { tempC: 11, windKmh: 6, code: 1, rainMm: 0, rainChance: 20, ...weather };
 	const failed = () => new Response('', { status: 500 });
-	const taxon = { id: 7, name: 'Erithacus rubecula', rank: 'species', ancestor_ids: [7251], default_photo: photo };
-	const bird = { count: 40, taxon: { ...taxon, preferred_common_name: commonName } };
+	const taxon = { id: 7, name: 'Erithacus rubecula', default_photo: photo };
+	const likely = [[taxon.name, commonName, probability]];
 	const list: FetchRoute[] = [
+		{ match: 'vps.test/species', reply: () => (down.includes('species') ? failed() : json(likely)) },
 		{ match: 'p.test', reply: () => (down.includes('photo') ? failed() : new Response(robin)) },
 		{ match: 'open-meteo', reply: (url) => (down.includes('open-meteo') ? failed() : json(forecast(url, sky))) },
 		{ match: 'wikipedia', reply: () => json({ type: 'standard', extract: extract ?? 'A small bird.' }) },
 		{ match: 'wikidata', reply: () => json({}) },
-		{ match: 'inaturalist', reply: (url) => (down.includes('inaturalist') ? failed() : inat(url)) },
+		{ match: /inaturalist|vps\.test\/inat\//, reply: (url) => (down.includes('inaturalist') ? failed() : inat(url)) },
 	];
 	function inat(url: URL): Response {
-		if (url.pathname.endsWith('/observations')) return json({ total_results: nearby });
-		if (url.pathname.endsWith('/species_counts')) {
-			return json({ results: url.searchParams.has('introduced') ? [] : [bird] });
-		}
 		const name = url.searchParams.get('q');
 		if (name === null) {
 			return json({ results: [{ ...taxon, preferred_common_name: commonName, taxon_photos: [{ photo }] }] });
@@ -97,6 +95,9 @@ export function routes(options: Upstream = {}) {
 	}
 	return stubFetch(list);
 }
+
+/** A Worker with a BirdNET server, which the upstreams above stand in for. */
+export const env = { BIRDNET_SERVER_URL: 'https://vps.test', BIRDNET_API_KEY: 'test-key' } as Env;
 
 export const life = (patch: Partial<LifeBlob> = {}): string =>
 	encodeLifeBlob({

@@ -16,7 +16,7 @@ export interface BirdRowData {
 	bestConfidence: number;
 	count: number;
 	lastDetectedAt: number;
-	rarity?: { tier: RarityTier; localCount90d: number } | null;
+	rarity?: { tier: RarityTier; localCount90d?: number } | null;
 }
 
 /** Rows sharing one surface, separated by hairlines. */

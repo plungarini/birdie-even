@@ -22,7 +22,7 @@ export function tierPools(species: readonly AreaSpecies[], cfg: MixConfig): Tier
 	const seen = new Set<string>();
 	for (const [name, common, probability] of species) {
 		const tier = tierOf(probability, cfg);
-		if (!tier || seen.has(name) || isFeral(name, 1, 0) || vocalOfName(name, cfg) < cfg.minVocal) continue;
+		if (!tier || seen.has(name) || isFeral(name) || vocalOfName(name, cfg) < cfg.minVocal) continue;
 		seen.add(name);
 		pools[tier].push({ name, common, probability, tier });
 	}

@@ -1,9 +1,6 @@
 import type { Hono } from 'hono';
-import { DEFAULT_BOTD_VERSION, pickBirdOfTheDay, snapToCell, type Stats } from '../lib/bird-of-the-day';
+import { botdRun, pickBirdOfTheDay, snapToCell, type Stats } from '../lib/bird-of-the-day';
 import { corsHeaders } from '../lib/cors';
-import { userAgent } from '../lib/user-agent';
-import { resolveBotdConfig } from '../shared/botd-config';
-import { parseBotdEnv } from '../shared/botd-env';
 import type { Env } from '../types';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -27,12 +24,8 @@ export function registerBirdOfTheDayRoute(app: Hono<{ Bindings: Env }>): void {
 		}
 		if (!/^[a-z]{2,3}$/.test(lang)) return c.json({ error: 'invalid lang' }, 400, cors);
 
-		const cfg = resolveBotdConfig(parseBotdEnv(c.env));
-		const run = {
-			cfg,
-			version: c.env.BOTD_VERSION?.trim() || DEFAULT_BOTD_VERSION,
-			userAgent: userAgent(c.env.BIRDIE_CONTACT),
-		};
+		const run = botdRun(c.env);
+		const { cfg } = run;
 		const stats: Stats = { fetches: 0, cacheOps: 0, degraded: false, cached: false };
 		try {
 			const pick = await pickBirdOfTheDay(snapToCell(lat, lng, cfg), date, lang, run, stats);

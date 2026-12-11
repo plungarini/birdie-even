@@ -12,7 +12,7 @@ import {
 import { stripHtml } from '../lib/html';
 import { resolveWorkerLocale } from '../lib/locales';
 import { userAgent } from '../lib/user-agent';
-import { computeRarityFromObservations } from '../lib/rarity';
+import { loadRarity } from '../lib/rarity';
 import {
 	fetchWikipediaExtracts,
 	fetchWikipediaSummary,
@@ -199,10 +199,16 @@ export function registerBirdDetailRoute(app: Hono<{ Bindings: Env }>): void {
 				)
 			:	null;
 
-		const rarity =
+		// Without the observations there is no rarity here: released apps print the count unconditionally.
+		const rarityOf =
 			hasPosition && inatObs ?
+				await loadRarity(c.env, { lat: lat!, lng: lng! }, new Date().toISOString().slice(0, 10))
+			:	null;
+		const rarity =
+			rarityOf && inatObs ?
 				{
-					...computeRarityFromObservations(inatObs)!,
+					...rarityOf(scientificName),
+					localCount90d: inatObs.total_results,
 					lastSeenNearby: buildLastSeenNearby(inatObs, lat!, lng!),
 				}
 			:	null;

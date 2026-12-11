@@ -1,7 +1,7 @@
 // Hourly forecast of a cell for a local date and the next one (Open-Meteo), with both days' sun times.
 import type { Cell } from '../../bird-of-the-day';
 import { cellId, remember, widgetKey, WIDGET_TTL } from '../cache';
-import { fetchJson, type ContactEnv } from './fetch-json';
+import { fetchJson, type ContactEnv } from '../../fetch-json';
 import { sunTimes, type SunTimes } from '../../../shared/sun';
 import { addDays } from '../../../shared/zone';
 
