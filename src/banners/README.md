@@ -42,7 +42,8 @@ Settings > Location shows "Show again" while it is on. A card-level button is a 
 
 ## Behaviour you get for free
 
-- Loading: a same-size placeholder. Nothing cached and `load` resolved null: the slide is dropped.
+- Loading: a same-size placeholder. Nothing cached and `load` resolved null: the slide is dropped. With
+  `hideWhileLoading: true` there is no placeholder either: the slide appears only once there is data.
 - Reload on foreground and on regaining network; abort on unmount or key change.
 - One card takes the full width, several leave a peek of the next.
 
@@ -62,6 +63,13 @@ Every button, badge and chip is `banner-glass banner-chip` (`banner-chip--solid`
 classes: `banner-kicker`, `banner-title`, `banner-body`, `banner-meta`, `banner-credit` (the smallest, 11px). Shared rhythm: wrap the kicker row in `banner-head` (12px to the
 content), `banner-title` then `banner-body` are 8px apart, and a bottom chip or credit goes in
 `banner-foot` (`mt-auto`, 8px clear above).
+
+## Bird of the day
+
+Only the Worker picks it. There is no pick made on the phone, no earlier day's bird and no placeholder
+(`hideWhileLoading`): the card appears once today's pick and its preview photo are ready, and leaves at
+local midnight. A failed request is retried after 1, 2, 4 ... 32 minutes (`bird-of-the-day/retries.ts`),
+and on foreground or network return.
 
 ## Link and time based cards
 

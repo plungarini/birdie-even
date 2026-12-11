@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router';
 import { BannerSlot } from './shared/BannerSlot';
 import { PageDots } from './shared/PageDots';
+import { useStayAtStart } from './shared/useStayAtStart';
 import { BANNERS, FIRST_IDS } from './registry';
 import type { OpenBirdHandler } from './types';
 import { useBannerContext, useBannerState } from './shared/useBanner';
@@ -64,6 +65,7 @@ export function BannerCarousel({ onOpenBird }: { onOpenBird: OpenBirdHandler }) 
 	const scrollerRef = useRef<HTMLDivElement>(null);
 	const count = visible.length;
 	useAutoAdvance(scrollerRef, count);
+	const onScroll = useStayAtStart(scrollerRef, visible.map(({ module }) => module.id).join());
 
 	if (count === 0) return null;
 
@@ -71,6 +73,7 @@ export function BannerCarousel({ onOpenBird }: { onOpenBird: OpenBirdHandler }) 
 		<section aria-label="Highlights">
 			<div
 				ref={scrollerRef}
+				onScroll={onScroll}
 				className="birdie-carousel -mx-3 flex snap-x snap-mandatory gap-3 overflow-x-auto px-3 pb-0.5"
 			>
 				{visible.map(({ module, state }) => (

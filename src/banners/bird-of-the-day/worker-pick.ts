@@ -7,7 +7,7 @@ import { adoptBotdConfig, currentBotdConfig } from './config-store';
 import { isBird } from './day-cache';
 import type { BirdOfTheDay } from './types';
 
-// Null when the worker cannot answer (offline, not deployed, no data for the area).
+// Null when the worker cannot answer (offline, not deployed, no data for the area): no banner then.
 export async function fetchWorkerPick(place: Place, day: string, signal: AbortSignal): Promise<BirdOfTheDay | null> {
 	const cell = snapToCell(place.lat, place.lng, currentBotdConfig()); // about 50 km: all the worker learns about the location
 	const base = config.useLocalAnalyzeProxy ? '' : config.workerUrl;
@@ -16,7 +16,7 @@ export async function fetchWorkerPick(place: Place, day: string, signal: AbortSi
 		signal,
 	);
 	if (!isBird(data) || data.day !== day) return null;
-	adoptBotdConfig(data.config); // the local fallback then picks by the Worker's rules
-	const { scientificName, commonName, photoUrl, photoAttribution, photoLicense, observationCount, fact } = data;
-	return { day, scientificName, commonName, photoUrl, photoAttribution, photoLicense, observationCount, fact };
+	adoptBotdConfig(data.config); // the cell size above and the widget mirror follow the Worker's rules
+	const { scientificName, commonName, photoUrl, photoAttribution, photoLicense, fact } = data;
+	return { day, scientificName, commonName, photoUrl, photoAttribution, photoLicense, fact };
 }
