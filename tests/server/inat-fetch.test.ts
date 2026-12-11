@@ -28,6 +28,15 @@ describe('fetchViaRelay', () => {
 		expect(mock).toHaveBeenCalledTimes(1);
 	});
 
+	it('relays the detail page requests too', async () => {
+		const mock = stubFetch([{ match: 'https://vps.test/inat/', reply: (url) => new Response(String(url)) }]);
+		for (const path of ['observations?taxon_id=1', 'places/nearby?nelat=1']) {
+			const res = await fetchViaRelay(`https://api.inaturalist.org/v1/${path}`, {}, relay);
+			expect(await res.text()).toBe(`https://vps.test/inat/${path}`);
+		}
+		expect(mock).toHaveBeenCalledTimes(2);
+	});
+
 	it('does not fall back to a direct request when the relay fails', async () => {
 		const mock = stubFetch([{ match: /./, reply: () => new Response('', { status: 502 }) }]);
 		expect((await fetchViaRelay(INAT_URL, {}, relay)).status).toBe(502);

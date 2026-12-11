@@ -95,7 +95,7 @@ def species(lat: float, lon: float, week: int, x_api_key: str = Header(None)):
 
 # The only iNaturalist calls the relay makes.
 INAT_BASE = "https://api.inaturalist.org/v1"
-INAT_PATHS = re.compile(r"taxa(/\d+)?")
+INAT_PATHS = re.compile(r"taxa(/\d+)?|observations|places/nearby")
 
 
 # iNaturalist rejects the Cloudflare Worker's shared addresses, so it asks through this server.

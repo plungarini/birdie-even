@@ -75,7 +75,7 @@ The BirdNET Python server (in `birdnet-server/`) can be deployed separately — 
 
 The server also answers `GET /species?lat&lon&week` (same API key): the BirdNET area model's likely species for a place and week (1 to 48). The Worker takes the bird of the day and the rarity badges from it (very common from 0.5, common 0.25, uncommon 0.1, rare 0.03, else legendary); iNaturalist supplies the photos and the bird detail page.
 
-It also relays iNaturalist taxa requests (`GET /inat/taxa...`, same API key) for names and photos: iNaturalist asks for a single IP address and answers Cloudflare Workers with HTTP 429, so when the relay is configured the Worker sends those requests only through this server, with no direct fallback (`server/lib/inat-fetch.ts`). Redeploy the VPS when `server.py` changes, and before a Worker change that depends on it goes live.
+It also relays the Worker's iNaturalist requests (`GET /inat/...`, same API key: taxa, observations and nearby places): iNaturalist asks for a single IP address and answers Cloudflare Workers with HTTP 429, so when the relay is configured the Worker sends those requests only through this server, with no direct fallback (`server/lib/inat-fetch.ts`). Redeploy the VPS when `server.py` changes, and before a Worker change that depends on it goes live.
 
 ### Notifications
 
