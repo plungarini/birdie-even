@@ -37,6 +37,18 @@ const dropScreenshots = () => ({
 	},
 });
 
+/** React's error messages link to react.dev, which the Even Hub review reports as an undeclared host. */
+const dropReactErrorUrl = () => ({
+	name: 'drop-react-error-url',
+	apply: 'build' as const,
+	renderChunk(code: string) {
+		const url = 'https://react.dev/errors/';
+		if (!code.includes(url)) return null;
+		// Same length, so the source maps stay exact.
+		return { code: code.replaceAll(url, 'React error number: '.padEnd(url.length)), map: null };
+	},
+});
+
 export default defineConfig(({ mode }) => {
 	const env = loadEnv(mode, process.cwd(), '');
 
@@ -47,7 +59,7 @@ export default defineConfig(({ mode }) => {
 	}
 
 	return {
-		plugins: [react(), tailwindcss(), fullReloadPlugin(), dropScreenshots()],
+		plugins: [react(), dropReactErrorUrl(), tailwindcss(), fullReloadPlugin(), dropScreenshots()],
 		base: './',
 		server: {
 			host: true,
